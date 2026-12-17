@@ -16,7 +16,7 @@ model: sonnet
 allowed-tools: Read, Bash, Grep, Glob, WebSearch
 metadata:
   author: powerplatform-bestpractices
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 ## Official skill
@@ -157,7 +157,11 @@ Split when any of these is reached — before adding the next feature to the fil
   navigation.
 - **Deep links** enter through the play URL's query parameters
   (`getContext().app.queryParams`), read once at start-up and turned into a navigation
-  ([`references/stores.md`](references/stores.md) §8). Never through the iframe URL.
+  ([`references/stores.md`](references/stores.md) §8). Never through the iframe URL
+  or the URL fragment (`#/route`). Prefer business parameters (`?sampleId={guid}`);
+  a generic `?route=` only for internal screens, checked against an allow-list.
+- **Every screen is reachable from the UI**, spike and test screens included, so it
+  can still be opened when its deep link is broken.
 - A `*` 404 route, and an `errorElement` on every layout and page route
   (`RouteError`, `ppbp-codeapps-errors`).
 
@@ -167,6 +171,12 @@ The host serves the app under a sub-path, so absolute paths work locally and bre
 production. Keep the template's basename-normalisation block in `router.tsx`
 untouched, and never build URLs from `window.location.origin` or `/…` strings outside
 the router.
+
+The player also drops the fragment of the play URL: a shared link ending in `#/route`
+always opens the default route, and only the query parameters reach the app. A link
+handed to a person is always a play URL with query parameters, opened once in the
+player after publishing to confirm the screen it lands on
+([`references/stores.md`](references/stores.md) §8).
 
 ## Enforce the layers in lint
 
@@ -193,6 +203,9 @@ per folder: rendering files can't import `services/`, generated values, `.power/
 | **Folders by technical type** (`components/forms/`, `components/modals/`). | One folder per feature. |
 | **A catch-all store, or a second state library** (Redux, Jotai, Context store). | One Zustand store per domain. |
 | **Removing the basename block, `window.location` or `/…` URLs.** | Keep the template block; `<Link>` / `useNavigate` with `lib/routes.ts`. |
+| **A shared link ending in `#/route`, or built from the iframe URL or `window.location`.** | Play URL with query parameters (`…/app/{appId}?tenantId={tenantId}&sampleId={guid}`), mapped to a route by `useDeepLink`. |
+| **`?route=` navigated blindly**, or used for business screens. | Named business parameters; a generic `route` only for internal screens, against an allow-list. |
+| **A screen reachable only through a deep link.** | A link to it in the layout, even for spike or test screens. |
 
 ## Skill boundaries
 

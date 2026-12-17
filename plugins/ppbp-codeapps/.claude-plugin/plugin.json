@@ -1,6 +1,6 @@
 {
   "name": "ppbp-codeapps",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Power Apps Code Apps best practices: starter template and tooling baseline, UI/logic layering, component reuse with shared tables and async states, server-side Dataverse data access (OData, FetchXML via connector, Custom APIs) through TanStack Query, centralised error handling, React conventions, app review, and UX/UI theming.",
   "author": {
     "name": "Théophile Chin-nin",
