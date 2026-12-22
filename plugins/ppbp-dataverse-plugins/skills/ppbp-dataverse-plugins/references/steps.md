@@ -21,15 +21,27 @@
 
 ## Execution pipeline stages
 
-| Stage | When | Service calls allowed | Use for |
+| Stage | When | Use for | Avoid |
 |---|---|---|---|
-| **Pre-Validation** | Before security checks | No — transaction not started | Input validation only; no DB access |
-| **Pre-Operation** | After security, before DB write | Yes | Transform or enrich the message before it is committed |
-| **Post-Operation** | After DB write | Yes | React to committed data; trigger side effects |
+| **Pre-Validation** | Before the security checks and, for the initial operation, before the database transaction | Check a rule and cancel the operation | Writing to Dataverse |
+| **Pre-Operation** | Before the main operation, inside the transaction | Change the values of the record being saved, in the `Target` | Cancelling: the rollback is expensive |
+| **Post-Operation** | After the main operation, inside the transaction (asynchronous steps run outside it) | React to the saved data; change the response | Updating the same record: it triggers a new `Update` event |
 
-Call the organisation service in `Pre-Operation` or `Post-Operation`, never in
-`Pre-Validation`: the transaction has not started, and service calls create a nested
-transaction and can cause deadlocks.
+- **You can call Dataverse at every stage**, Pre-Validation included, with
+  `IOrganizationService`.
+- **Pre-Validation creates no transaction**, so each request is independent. As a
+  consequence, read there but don't write: what was written stays if the operation fails or
+  is cancelled afterwards.
+- **It joins a transaction that already exists**, for example when another plug-in triggered
+  the operation. Don't assume there is none: check `IsInTransaction` in the execution
+  context.
+- **To cancel**, detect the case in Pre-Validation and throw an
+  `InvalidPluginExecutionException` that says why.
+- **To change the record being saved**, set the values on the `Target` in Pre-Operation,
+  without calling `Update` on the same record.
+
+Sources: [event framework](https://learn.microsoft.com/power-apps/developer/data-platform/event-framework),
+[database transactions](https://learn.microsoft.com/power-apps/developer/data-platform/scalable-customization-design/database-transactions).
 
 - **Synchronous** — runs in the user's transaction; errors roll back the operation. Use it
   for validation and data enrichment.
@@ -64,7 +76,9 @@ Then follow [`registration.md`](registration.md).
 | State in instance fields. | Declare all variables inside `ExecuteDataversePlugin()`. |
 | Late binding (`entity["attribute"]`). | Early-bound classes from `pac modelbuilder build`. |
 | `ColumnSet(true)` anywhere. | List the exact columns needed. |
-| Calling the organisation service in Pre-Validation. | Move data access to Pre-Operation or Post-Operation. |
+| Writing to Dataverse in Pre-Validation — nothing is rolled back if the operation then fails. | Read and cancel there; write in Pre-Operation or Post-Operation. |
+| Cancelling in Pre-Operation when the check could run earlier. | Cancel in Pre-Validation. |
+| Calling `Update` on the record that triggered the step. | Change the `Target` in Pre-Operation. |
 | Forgetting the registration after a schema change — an image with a fixed column set silently excludes new columns. | Update the image's column list whenever the change affects it. |
 | Catching all exceptions silently in asynchronous steps. | Log to `ITracingService` and rethrow, or throw `InvalidPluginExecutionException`. |
 | `Update` step without an attribute filter. | List only the columns that should trigger the step. |

@@ -37,7 +37,7 @@ A project may change these choices.
 - **Package, not assembly (strongly recommended):** a new project is deployed as a plug-in package (`.nupkg`, unsigned), and you say so clearly to the user when you create it. A project already registered as an assembly stays one.
 - **Project:** Git repository; one folder per plug-in project; namespace `Company.Team.Project`; environments described in one place, for example root `.env.<stage>` files, without secrets.
 - **Code:** extend `PluginBase` and override `ExecuteDataversePlugin`; early-bound classes, not `entity["attribute"]`; explicit columns, never `ColumnSet(true)`.
-- **Steps:** an attribute filter on every `Update` step; the smallest image; synchronous for validation and enrichment, asynchronous for notifications, integrations and slow work.
+- **Steps:** an attribute filter on every `Update` step; the smallest image; check and cancel in Pre-Validation, change the `Target` in Pre-Operation; synchronous for validation and enrichment, asynchronous for notifications, integrations and slow work.
 - **Errors:** `InvalidPluginExecutionException` for what the user must see; trace before rethrowing in asynchronous steps.
 - **Extension points:** a Custom API, not a custom message.
 - **Registrations:** a reproducible, versioned definition rather than clicks in the Plugin Registration Tool.
