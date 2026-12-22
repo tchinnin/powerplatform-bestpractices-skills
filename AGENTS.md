@@ -1,290 +1,170 @@
-# AGENTS.md — Power Platform Best Practices Plugin
+# AGENTS.md — Power Platform Best Practices
 
-These are the authoring and consistency rules for this repository. Every coding agent reads this file. There is no `CLAUDE.md` and no `.github/copilot-instructions.md`, and none should be added.
+Authoring and consistency rules for this repository. Every coding agent reads this file. There is no `CLAUDE.md` and no `.github/copilot-instructions.md`, and none should be added.
 
-## What This Repo Is
+> **Migration in progress.** `ppbp-codeapps` follows this file. The other plugins keep their previous structure (several skills, an overview skill) until they are migrated.
 
-A plugin marketplace that distributes Power Platform best-practice skills. Skills teach agents the right patterns for Dataverse, ALM, Code Apps, Generative Pages, and Dataverse Plugins — without being tied to a specific SDK or toolchain.
+## What this repo is
 
-**Supported agents:** Claude Code and GitHub Copilot (CLI and VS Code). Both read the same `.claude-plugin/` manifests, so one set of files serves both. Do not add manifests for other agents (`.plugin/`, `.github/plugin/`, `.cursor-plugin/`, `.codex-plugin/`, root `marketplace.json`).
+A plugin marketplace of Power Platform best practices for Dataverse, ALM, Code Apps, Generative Pages and Dataverse plug-ins.
 
-## Single source of truth
+- **General best practices only.** A person can apply every rule by hand, without an agent or an imposed tool.
+- **One skill per domain**, with its mandatory rules visible as soon as it opens.
+- **Skills, plus hooks that protect generated code.** No agent, no other script, no dependency to install.
+- **Independent.** PPBP depends on no other marketplace or project. Repository organisation (layout, README, pipelines, project initialisation) is out of scope.
 
-Every piece of content lives in exactly one place:
+**Supported agents:** Claude Code and GitHub Copilot (CLI and VS Code). Both read the same `.claude-plugin/` manifests. Do not add manifests for other agents (`.plugin/`, `.github/plugin/`, `.cursor-plugin/`, `.codex-plugin/`, root `marketplace.json`).
 
-| Content | Only location |
+All content is in English: skills, references, code, comments, commit messages.
+
+## Structure
+
+```
+.claude-plugin/marketplace.json
+AGENTS.md
+README.md
+plugins/<plugin>/
+├── .claude-plugin/plugin.json     # the only manifest
+├── hooks/                         # ppbp-codeapps and ppbp-dataverse-plugins only
+│   ├── hooks.json
+│   ├── protect-generated.mjs
+│   └── tests/
+└── skills/<plugin>/               # one skill, named after the plugin
+    ├── SKILL.md
+    └── references/
+```
+
+Six plugins: `ppbp-codeapps`, `ppbp-dataverse-plugins`, `ppbp-dataverse-metadata`, `ppbp-dataverse-data`, `ppbp-alm`, `ppbp-generativepages`.
+
+- The plugin folder, the skill folder, `name` in `SKILL.md`, `name` in `plugin.json` and `name` in `marketplace.json` are identical. The marketplace entry uses `"source": "./plugins/<plugin>"`.
+- Every piece of content lives in one place. No mirrored manifest, no symlink, no copied rule.
+- Create a plugin only for a distinct technical domain. Otherwise, add a reference to an existing skill.
+
+## What belongs in a skill
+
+For each rule, ask:
+
+1. Does it stay true if the project arranges its files differently, or has no Git repository?
+2. Can a person understand it and apply it by hand?
+
+| Answer | Action |
 |---|---|
-| Skills (SKILL.md + `references/`) | `plugins/<plugin>/skills/<skill>/` |
-| Skill tooling (scripts, schemas, tests) | `plugins/<plugin>/skills/<skill>/{scripts,references,tests}/` of the skill that documents it |
-| Agents | `plugins/<plugin>/agents/ppbp-<name>.agent.md` |
-| Hooks | `plugins/<plugin>/hooks/hooks.json` |
-| Plugin manifest | `plugins/<plugin>/.claude-plugin/plugin.json` |
-| Marketplace registry + marketplace version | `.claude-plugin/marketplace.json` |
-| Routing within a domain | The `## Domain scope` table of the domain's overview skill |
-| Authoring rules | This file |
+| Two yes | Keep it. |
+| A good principle tied to a repository path or a tool | Keep the principle, remove the rest. "Read the URL from `scripts/config.json`" becomes "describe each environment in one place, without secrets, and never hard-code its URL". |
+| Repository organisation only | Remove it. |
 
-Never copy skills, manifests, or routing tables to another place (no per-plugin `AGENTS.md`/`CLAUDE.md`, no symlinks, no mirrored manifests).
+Paths that are allowed:
 
-## Official Skills vs Best-Practice Skills
+- **The call map**, `docs/<app-name>/dataverse-calls.md`: mandatory for every Code App and updated in the same change as the code. It is the only mandatory repository path.
+- **Paths inside an app or a project**, such as `src/` or `src/generated/`.
 
-Microsoft publishes **official skills** (e.g. `powerplatform:codeapps`, `powerplatform:dataverse`) that document the canonical, supported way to use Power Platform. These are the authoritative source of truth.
+Two common practices may be **suggested as defaults**, never imposed: working in a Git repository as soon as a coding agent is involved, and describing each environment in a root `.env.<stage>` file without secrets.
 
-This plugin provides **best-practice skills** (`ppbp-*`) that sit on top of the official skills — adding opinionated guidance, team conventions, and hard-won patterns. Best-practice skills must never contradict official skills. If an official skill and a best-practice skill appear to conflict, the official skill takes precedence and the best-practice skill must be updated.
+### Official Microsoft skills
 
-When authoring or updating a skill, always check the corresponding official skill first. At runtime, every `ppbp-*` skill must verify the official skill is active in the agent's context. If it is not installed or enabled, the agent must strongly recommend the user install it before proceeding — the best-practice guidance in this plugin is additive and assumes the official skill is the foundation.
+Microsoft's skills (for example `code-apps-preview:create-code-app`, `dataverse:dv-metadata`) own the procedures.
 
-### The additive-only rule (no restatement)
+- Never contradict them, and never copy their commands, flags, versions or API signatures: a copy goes stale. Name the skill to use instead.
+- Add only what they don't cover: conventions, defaults, decisions, pitfalls.
+- Every PPBP rule stays understandable when the official skill is not installed. Recommend installing it; don't block on it.
+- Where no official skill covers a procedure (creating a plug-in project, for example), the commands belong here.
 
-**A `ppbp-*` skill must never repeat information already specified in the official skill.** This is stricter than "do not contradict": commands, flags, procedures, version pins, API signatures, and step-by-step sequences that the official skill already documents must **not** be duplicated here — even when they are correct today.
+### No imposed tool
 
-**Why:** the official skill is the single source of truth and it evolves. Any content copied from it becomes a latent contradiction the moment the official skill changes (a new CLI flag, a different React version, a renamed command). Duplication is therefore an obsolescence-and-ambiguity bug, not a convenience. The goal is **zero ambiguity** about which instruction an agent should follow: for anything the official skill owns, there must be exactly one place that states it — the official skill.
+A rule describes the result, whatever tool produces it. Don't rely on the file format, script or agent of a specific tool. [`dataverse-as-code`](https://github.com/tchinnin/dataverse-as-code) may be cited as one optional implementation, in `README.md` only.
 
-**What a best-practice skill may contain** — only genuinely *additive* content the official skill does **not** cover:
+## Format of a `SKILL.md`
 
-- Team conventions (naming structures, repository layout, solution/publisher choices).
-- Opinionated defaults and decision guidance ("prefer X over Y when…").
-- Cross-cutting gotchas and anti-patterns the official skill is silent on.
-- Routing/orientation between skills.
+About 1,500 tokens, in this order:
 
-**What it must NOT contain** — anything the official skill already specifies. Replace it with a pointer: *"The official skill owns <topic> — load it for the procedure."*
+1. **`## Mandatory rules`**: ten at most, one line each, with its reason.
+2. **`## Defaults`**: the recommended choices, which a project may change.
+3. **`## Read before you act`**: the routing table to the references.
+4. **`## Boundaries`**: the official skill to use for the procedure, and the other domains.
 
-**Authoring test:** for every concrete statement ask *"does the official skill already say this?"* — if yes, delete it and point to the official skill; if no, and it is a useful team convention, keep it. If a skill's additive surface is thin after this pass, the skill must shrink accordingly — never pad it with restated official content.
+### Mandatory or default
 
-### The implementation-neutral rule
+A rule is **mandatory** when breaking it causes a loss of data or code, a security flaw, a blocked delivery, or a mistake that is expensive to fix. Everything else is a default. When in doubt, make it a default and say so in the pull request.
 
-**ppbp owns conventions, never a tool.** A `ppbp-*` skill states what a good result looks like (naming, design, defaults, safety principles) so the user can apply it with any implementation: the maker portal, the official skills, PAC CLI, or a schema-as-code tool.
+Every `## Mandatory rules` section starts with this clause, word for word:
 
-- A skill must not depend on a specific implementation's file format, script, agent or hook, and must not route to one as the way to do the work. Procedures belong to the official skills.
-- The companion [`dataverse-as-code`](https://github.com/tchinnin/dataverse-as-code) marketplace implements schema and plug-in registrations as code. It may be cited only as **one optional implementation**: in `README.md` and in one line of the `ppbp-dv-metadata-overview` and `ppbp-dv-plugins-overview` principles. It never encodes ppbp conventions, and ppbp never encodes its format.
-
-## Plugin Architecture
-
-### Structure
-
-Skills are distributed as **domain plugins**, not as a flat list. The marketplace `powerplatform-bestpractices` registers N domain plugins; each plugin groups the skills for one technical area (ALM, Code Apps, Dataverse schema, etc.).
-
-```
-marketplace: powerplatform-bestpractices
-└── plugin: ppbp-<domain>/
-    ├── .claude-plugin/
-    │   └── plugin.json   ← the only manifest (read by Claude Code and Copilot)
-    ├── agents/                               ← optional
-    │   └── ppbp-<name>.agent.md
-    ├── hooks/                                ← optional
-    │   └── hooks.json
-    └── skills/
-        ├── ppbp-<domain>-overview/SKILL.md   ← required in every domain plugin
-        └── ppbp-<domain>-<task>/
-            ├── SKILL.md                      ← one per specific concern
-            ├── references/                   ← optional (incl. JSON Schemas, samples)
-            ├── scripts/                      ← optional — tooling owned by this skill
-            └── tests/                        ← required when scripts/ exists
-```
-
-### Agents, hooks and scripts
-
-Most plugins contain only skills. Add the optional parts only when a domain needs deterministic tooling that checks a ppbp convention (none currently). Tooling that implements Dataverse changes belongs in `dataverse-as-code`, not here.
-
-- **Agents** — `agents/ppbp-<name>.agent.md`.
-  - The `.agent.md` suffix is what GitHub Copilot CLI expects. Claude Code reads any `.md` file in `agents/` and takes the agent's name from the frontmatter.
-  - Frontmatter: `name` (same as the file name), `description` (what the agent does plus when to use it), `tools`, `model: sonnet`.
-  - An agent can't talk to the user. Any step that needs user confirmation must return to the caller and wait to be re-invoked. Never let an agent apply a change the user hasn't confirmed.
-  - List the agent in the overview's `## Domain scope`.
-- **Scripts** — live in the `scripts/` folder of the skill that documents them, never at the plugin root.
-  - Use Python ≥ 3.9 with dependencies in `scripts/requirements.txt`.
-  - Ship offline tests in the skill's `tests/` folder (stdlib `unittest`).
-  - Scripts that call Dataverse authenticate with the Azure CLI token (`az login`), read their target only from the project's `.env.<stage>` descriptors, and refuse to run against a stage they are not meant for.
-- **Hooks** — `hooks/hooks.json` in Claude Code format.
-  - Reference scripts with `${CLAUDE_PLUGIN_ROOT}/skills/<skill>/scripts/…`.
-  - A hook must exit immediately (code 0) for files it doesn't own, and must never block a developer whose environment isn't set up.
-  - Copilot CLI's hook format is not guaranteed to match, so a skill must never *depend* on its hook. The skill or agent also runs the same check explicitly.
-
-### The overview skill
-
-**Every domain plugin must contain exactly one overview skill**, named `ppbp-<domain>-overview` (or `ppbp-dv-<domain>-overview` for Dataverse sub-domains).
-
-The overview skill is the **entry point** for the domain. It must contain:
-
-1. **`## Repository layout`** — the exact directory paths that domain assets live in, with a code block showing the subtree under `<repo-root>/`. This is the **only** skill in the plugin that contains a repo layout section; task skills must not repeat it.
-2. **`## Domain scope`** — a table mapping each sibling task skill to a one-line description of what it covers. Agents use this to route to the right skill within the plugin.
-3. **`## Global <domain> principles`** — *additive* rules and conventions that apply across all task skills in the plugin (e.g. "always use global Choices", a publisher-prefix scheme, a repo-layout convention). These must be team conventions the official skill does not already state — never a restatement of an official constraint (per the additive-only rule). They are stated once here; task skills do not repeat them.
-4. **`## Anti-patterns (DO NOT DO)`** — domain-level anti-patterns that don't belong to a single task skill.
-5. **`## Skill boundaries`** — routes out of the plugin to other plugins and to `ppbp-overview`.
-
-The overview skill does **not** contain step-by-step procedures, code examples, or deep guidance — those belong in the task skills.
-
-### Task skills
-
-Task skills cover one specific concern within the domain (e.g. table naming, step plugin implementation, connector integration). They must:
-
-- **Not** contain a `## Repository layout` section — link to the domain overview instead.
-- Reference the overview in `## Skill boundaries`: `- Domain orientation and repository layout → ppbp-<domain>-overview`.
-- Not repeat global principles already stated in the overview.
-
-### When to create a new plugin vs a new skill
-
-- **New plugin** — a genuinely distinct technical domain with its own repository path, toolchain, or deployment target. Example: a future `ppbp-powerautomate` plugin.
-- **New skill in an existing plugin** — a new specific concern within an existing domain. Example: adding `ppbp-dv-relationships` to the `ppbp-dataverse-metadata` plugin.
-
-When in doubt, add a skill to an existing plugin before creating a new plugin.
-
-### plugin.json per domain
-
-Every plugin directory under `plugins/<domain>/` contains exactly one manifest, at `.claude-plugin/plugin.json`. Every plugin must also be registered in `.claude-plugin/marketplace.json` with `"source": "./plugins/<domain>"`, and the `name` must match in both files:
-
-```json
-{
-  "name": "ppbp-<domain>",
-  "version": "1.0.0",
-  "description": "<one-line domain description>",
-  "author": { "name": "Théophile Chin-nin", "url": "https://github.com/tchinnin" },
-  "homepage": "https://github.com/tchinnin/powerplatform-bestpractices-skills",
-  "license": "MIT"
-}
-```
-
----
-
-## Skill Authoring Standards
-
-### Language
-
-All content is in English — skill bodies, references, code examples, comments, commit messages.
-
-### Naming
-
-Skill directories and `name` fields follow `ppbp-<concept>` (lowercase, hyphens only). Dataverse-specific skills use the `dv-` infix: `ppbp-dv-<concept>`. The directory name must match `name` exactly.
-
-Within a domain plugin, skills may include a task-level suffix to distinguish granular concerns — for example, `ppbp-dv-tables` and `ppbp-dv-columns` both live inside the `ppbp-dataverse-metadata` plugin. The `ppbp-` prefix remains mandatory on every skill, regardless of its plugin.
+> To deviate from a mandatory rule, stop and ask the user. Without an answer, apply the rule. A
+> brief that doesn't mention a rule is not permission to skip it. If a rule needs information
+> only the user has, ask for it and never invent it.
 
 ### Frontmatter
 
 ```yaml
 ---
-name: ppbp-<concept>
+name: ppbp-<domain>
 description: >
-  One descriptive sentence plus an inline "Use when the user…" clause naming
-  user-intent triggers. Cap at 1,024 characters.
+  Load before <actions> <recognisable object or file>: <topics>.
 license: MIT
 user-invocable: true
-model: sonnet
 allowed-tools: Read, Bash, Grep, Glob, WebSearch
-argument-hint: "<hint>"   # optional — omit on overview/orientation skills
 metadata:
   author: powerplatform-bestpractices
-  version: "1.0"
+  version: "1.0.0"
 ---
 ```
 
-Field guidance:
-- `user-invocable` — always `true` for `ppbp-*` skills (all are invocable as `/ppbp-*` slash commands).
-- `model` — use `sonnet` for all skills; `opus` only for skills requiring multi-document synthesis (none currently).
-- `allowed-tools` — base set is `Read, Bash, Grep, Glob, WebSearch`; add `Write, Edit` only for skills that generate project files (e.g. `ppbp-init`, `ppbp-dv-plugin-build`).
-- `argument-hint` — add only on skills where a meaningful argument can be passed (e.g. `ppbp-init: "<project-name>"`). Omit on overview/orientation skills.
+`description`: under 250 characters, trigger first, with actions or files an agent can recognise. Agents choose a skill from this text alone.
 
-### Token budgets
+### Routing table
 
-| Level | Location | Limit |
-|---|---|---|
-| 1 — Frontmatter | `description` field | ≤200 tokens (~100 target) |
-| 2 — Body | Skill body (SKILL.md) | ≤5,000 tokens |
-| 3 — References | `references/` files | Unlimited |
+An agent sees only `SKILL.md` when the skill loads, so every reference is listed there with the action that triggers it:
 
-### Body structure
-
-Each skill organises its body around the sections that best fit its domain — there is no fixed section order. Domain-specific sections (e.g. `## Naming conventions`, `## Authentication patterns`, `## Deployment`) are encouraged when the topic warrants it.
-
-#### Overview skills (`ppbp-<domain>-overview`)
-
-Required sections (see the **Plugin Architecture** section above for full content rules):
-
-| Section | Required | Notes |
-|---|---|---|
-| `## Official skill` | Yes | Same rule as task skills |
-| `## Repository layout` | Yes | Only this skill in the plugin contains it |
-| `## Domain scope` | Yes | Table: skill name → one-line description |
-| `## Global <domain> principles` | Yes | Rules shared by all task skills; not repeated in task skills |
-| `## Anti-patterns (DO NOT DO)` | Yes | Domain-level only |
-| `## Skill boundaries` | Yes | Routes to sibling skills and to `ppbp-overview` |
-
-#### Task skills (all other `ppbp-*` skills)
-
-Required sections:
-
-| Section | Required | Notes |
-|---|---|---|
-| `## Official skill` | Yes | State the paired official skill, or explicitly note none exists |
-| `## Anti-patterns (DO NOT DO)` | Yes | Wrong/Correct mapping tables |
-| `## Skill boundaries` | Yes | Must include a line pointing to the domain overview |
-
-- `## Official skill` — state which official Microsoft skill this best-practice skill extends (e.g. `powerplatform:codeapps`), with a one-line summary of what it covers. If no official skill exists for this topic, explicitly state: *"No official Microsoft skill exists for this topic."* Agents must load the official skill before this one when one is available. Every `ppbp-*` skill must check at runtime whether the corresponding official skill is active; if it is not, the agent must strongly recommend the user install it before proceeding.
-- `## Anti-patterns (DO NOT DO)` — use **Wrong/Correct mapping tables** to make forbidden patterns unambiguous for agents. Format: **Anti-pattern** — description — *correct approach*.
-- `## Skill boundaries` — list what this skill does NOT cover and name the skill to use instead. Always include `- Domain orientation and repository layout → ppbp-<domain>-overview` as the first line.
-
-### Code examples
-
-Code blocks must be complete and executable — no comment-only stubs or placeholder snippets. Language depends on the domain:
-
-| Domain | Expected languages |
+| Before you… | Read |
 |---|---|
-| ALM / environment ops | PAC CLI, YAML pipeline |
-| Code Apps | TypeScript / React |
-| Dataverse Plugins | C# |
-| Power Fx | Power Fx |
+| read or write Dataverse | `references/data.md` |
 
-Large or detailed examples go in `references/`, linked from the body. Reference content must illustrate a pattern, not a specific project implementation.
+- The trigger is an action, not a topic.
+- A reference may cite another one, but is never reachable only through it.
+- A common task needs two or three references at most.
 
-### Documenting common issues and implementation gotchas
+## References
 
-When a topic has a **specific implementation pitfall** — a non-obvious API behaviour, a common error that wastes time, a mandatory multi-step procedure that nothing in the official docs makes obvious — document it using this two-level pattern:
+- Details, examples and anti-patterns (Wrong / Correct tables) go in `references/`, one file per action. No size limit, but split a file when two actions rarely need the same content.
+- Review guidance lives in `references/review.md`. A review is read-only.
+- Code examples are complete and illustrate a pattern, not a specific project.
+- Warn at the top of the section before any destructive or irreversible operation.
 
-**In SKILL.md (body) — minimal signal, 2–3 sentences max:**
-- Name the issue in a dedicated `## Common issue: <topic>` section.
-- One sentence explaining why it bites people.
-- One sentence pointing to the reference file where the full solution lives.
+## Size limits
 
-Example:
-```markdown
-## Common issue: stale plan
+| Content | Limit |
+|---|---|
+| `description` | under 250 characters |
+| `SKILL.md` body | about 1,500 tokens |
+| Mandatory rules | 10 |
+| `references/` | no limit |
 
-`apply` recomputes the plan and aborts if it differs from the saved file — someone
-changed the model or the environment after `plan`.
+## Hooks
 
-Re-run `plan`, confirm again, and apply the new file. Details in
-[`references/plan-apply.md`](references/plan-apply.md).
-```
+A hook is allowed only when it protects a **universal mandatory rule**, with no configuration and no project convention. Today that means one rule: never edit generated code by hand.
 
-**In `references/<topic>.md` — the full treatment:**
-- Root cause and explanation.
-- Step-by-step correct procedure with complete, runnable code snippets.
-- Table of wrong syntaxes / error codes and their correct alternatives.
-- Execution order or sequencing constraints when relevant.
-- A complete idempotent script example at the end.
+- One Node `.mjs` script per plugin, without dependencies, that works on Windows, macOS and Linux.
+- `hooks/hooks.json` uses the Claude Code format, which Copilot CLI also reads. Reference the script with `${CLAUDE_PLUGIN_ROOT}`.
+- The message says why the edit is blocked and how to regenerate.
+- Every other file passes, and an internal error never blocks. Always exit with code 0: Copilot CLI treats any other code as a refusal.
+- The rule stays written in the skill, which never depends on the hook.
+- Offline tests in `hooks/tests/`: `node --test plugins/<plugin>/hooks/tests/*.test.mjs`.
 
-**Why this split:** the skill body is loaded into every relevant agent context — keeping it token-light prevents waste on sessions that never hit the issue. The reference is loaded on demand, only when the agent (or the user) is actually in that situation.
+Agents and any other script are forbidden.
 
-### Safety and quality controls
+## Checks before a pull request
 
-For guidance on destructive or irreversible operations (e.g. solution deletion, column removal, environment reset), include a prominent warning block at the top of the relevant section. Skills covering CLI-heavy domains must include Wrong/Correct tables to reduce flag hallucination.
+- Every file in `references/` is listed in its `SKILL.md`; no orphan, no dead link.
+- Size limits respected, JSON files valid, hook tests green.
+- When content moves or disappears, the pull request lists each old section with its destination or the reason it was removed.
 
-## Skill Scope and Deduplication
+## Versions
 
-Before creating a new skill, verify no existing skill already covers the domain. A new skill must represent a distinct, non-overlapping concern. When in doubt, extend an existing skill rather than creating a near-duplicate. Use the `## Skill boundaries` section of existing skills as the authoritative guide.
+- **Skill**: `metadata.version` in the frontmatter, updated when the skill changes.
+- **Plugin**: `version` in `plugin.json`, same value as its skill.
+- **Marketplace**: `metadata.version` in `marketplace.json`, updated when a plugin is added, removed or renamed, or when the repository structure changes.
 
-## Version Management
+MAJOR: a skill or a mandatory rule is removed or renamed, or its meaning changes. MINOR: new rule, new reference, wider coverage. PATCH: wording, fixes.
 
-This repo uses a three-level versioning structure:
+## Commits
 
-- **Skill level** — update `metadata.version` in the skill's frontmatter whenever the skill body changes.
-- **Plugin level** — bump `version` in `plugins/<domain>/.claude-plugin/plugin.json` whenever a skill in the plugin changes (treat the plugin version as an aggregate of its skills).
-- **Marketplace level** — bump `metadata.version` in `.claude-plugin/marketplace.json` when a plugin is added, removed, or renamed, or when the repository structure changes.
-
-**Semantic versioning rules:**
-
-- **MAJOR** — skill removal, breaking rename, required section changes, routing changes that break existing agent behavior.
-- **MINOR** — new skill, new required section, expanded coverage, new metadata field.
-- **PATCH** — typo fixes, clarifications, non-breaking rewording, reference additions.
-
-## Commit Conventions
-
-Use prefixes: `feat:`, `fix:`, `refactor:`, `add:`, or `docs:` (no scopes).
+Prefixes: `feat:`, `fix:`, `refactor:`, `add:` or `docs:`, without scope.
