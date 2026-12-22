@@ -39,8 +39,9 @@ After the change, check that every component is in the dev unmanaged solution.
 A plug-in can't be removed while a step still depends on it. When the same solution update
 removes both, the import fails on that dependency and the next delivery is blocked.
 
-1. **Release 1: remove the steps.** Keep the plug-in classes in the assembly. Deploy to
-   every downstream environment and check that the steps are gone.
+1. **Release 1: remove the steps.** Keep the plug-in classes in the assembly. Import it as a
+   solution **upgrade** in every downstream environment (a plain update removes nothing) and
+   check that the steps are gone.
 2. **Release 2, later: remove the plug-ins**, once release 1 is installed everywhere.
 
 Plan both releases with the user before removing anything in dev. An environment that skips
