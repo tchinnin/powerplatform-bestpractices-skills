@@ -6,7 +6,6 @@ description: >
   components, errors, theming, tooling.
 license: MIT
 user-invocable: true
-model: sonnet
 allowed-tools: Read, Bash, Grep, Glob, WebSearch
 metadata:
   author: powerplatform-bestpractices
@@ -23,8 +22,8 @@ metadata:
 
 1. **Never edit `src/generated/` by hand**; regenerate it with the official data-source procedure. The edit is lost at the next generation and the code stops matching the real schema.
 2. **Let Dataverse filter, sort, count and aggregate; fetch one bounded page per call.** Looping over pages in the browser overloads Dataverse and has to be rewritten as data grows.
-3. **Propose a Custom API when one user action makes several writes, or a write guarded by a business rule.** Separate browser writes leave data half-updated when one fails.
-4. **Enforce uniqueness with an alternate key, never find-then-create.** Two users at the same time create duplicates.
+3. **Never leave data half-written or duplicated.** Propose a Custom API when one user action makes several writes, or a write guarded by a business rule; enforce uniqueness with an alternate key, never find-then-create. Separate browser writes fail halfway, and two users at the same time create duplicates.
+4. **Every call goes through a service and TanStack Query, never from a component.** Errors, cache and load can't be controlled call by call, and adding this layer later means rewriting the screens.
 5. **Escape every value placed in an OData filter or FetchXML**, with the shared helpers. Raw input changes the query.
 6. **No secret in the app, no hard-coded environment URL or ID.** The whole bundle is public, `VITE_*` included, and a hard-coded value breaks in the next environment.
 7. **Keep the template's basename block in `router.tsx`; no absolute internal URL.** It works locally and breaks inside the Power Apps host.
@@ -36,9 +35,9 @@ metadata:
 
 A project may change these choices.
 
-- **Project:** Git repository; one project per app, with its own `package.json`; official `starter` template; its React version; ESM packages; one root `.env.<stage>` file per environment, without secrets.
-- **Layers:** UI renders, logic decides, services fetch. Every call goes through a service and TanStack Query, never from a component.
-- **`src/` of a new app:** `app/` (pages, routes, providers) → `features/` (one folder per feature) → `shared/` (knows no feature), plus `generated/`. Imports only go that way. Existing apps keep their structure.
+- **Project:** Git repository; one project per app, with its own `package.json`, alone or in a monorepo; official `starter` template; its React version; ESM packages; one root `.env.<stage>` file per environment, without secrets.
+- **Layers:** UI renders, logic decides, services fetch.
+- **`src/` of a new app:** `app/` (pages, routes, providers) → `features/` (one folder per feature) → `shared/` (knows no feature), plus `generated/`. Imports only go that way. Apps in a monorepo may also import shared workspace packages. Existing apps keep their structure.
 - **State:** server data in TanStack Query, screen identity in the route, forms in React Hook Form + Zod, shared or lasting client state in Zustand, the only client-state library.
 - **Components:** search, extend, promote, then create. Every async view shows loading, error, empty and no-results through the shared `DataTable` / `AsyncState`.
 - **Errors:** classified by code, shown once, logged once. `null` means "not found" and nothing else.

@@ -15,8 +15,8 @@ writing Dataverse code.
 
 ## Rule 0 — every call: service wrapper + TanStack Query
 
-- Every Dataverse or connector call lives in a service file, `<feature>.service.ts`
-  or `shared/dataverse/` (no React), and goes through `run` / `runPage` / `runOrNull` ([`errors.md`](errors.md)).
+- Every Dataverse or connector call lives in a service file: `<feature>.service.ts`,
+  `shared/dataverse/` or a shared package (no React), and goes through `run` / `runPage` / `runOrNull` ([`errors.md`](errors.md)).
 - Every read is a `useQuery` / `useInfiniteQuery`; every write is a `useMutation`.
   No exception: no service call from a component, a handler or an effect, and no
   write queue built with refs and state outside `useMutation`.

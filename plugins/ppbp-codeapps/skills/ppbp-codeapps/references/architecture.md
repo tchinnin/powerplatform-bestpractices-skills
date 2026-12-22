@@ -57,6 +57,10 @@ src/
   with a label and a colour goes in `shared/ui/`; `SampleStatusBadge`, which knows the
   statuses of a sample, goes in `features/samples/`.
 - Create a subfolder of `shared/` when its first file needs it, not in advance.
+- **Several apps in one repository** (Code Apps, MCP Apps) may share workspace packages.
+  `shared/` holds what one app shares between its features; code used by several apps can
+  live in a package, which any layer imports by name like another dependency. The layer
+  rules still apply: a component doesn't call a service that comes from a package.
 - **By feature**, not by technical type (`features/forms/`) nor by page.
 - **New app:** the `starter` template ships `components/`, `hooks/`, `lib/`, `pages/` and
   `providers/`. Move them right after scaffolding, update the imports, and point the

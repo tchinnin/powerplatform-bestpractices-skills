@@ -36,7 +36,7 @@ suggestion to add the rule to the right reference.
    several apps exist and none is named, ask. Announce:
    *"Reviewing <app-name>: N features, M services, K query modules."*
 2. **Map the layers.** List `src/app/`, `src/features/*/` and `src/shared/`, or the app's own folders if it
-   keeps an older structure: that alone is not a finding. Read the providers (`QueryClient`
+   keeps an older structure, and the workspace packages it imports: neither is a finding. Read the providers (`QueryClient`
    config), the result / error modules and every service first — P1 findings live there.
 3. **Inventory the Dataverse calls.** For each service function: table, channel
    (native, FetchXML, Custom API), bound, columns, calls per user action. Compare with

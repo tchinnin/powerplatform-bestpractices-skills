@@ -5,20 +5,21 @@
 Before writing any component, hook or helper:
 
 1. **Search** — `shared/ui/` (primitives and team composites), then `shared/hooks/` and
-   `shared/lib/`, then the features:
+   `shared/lib/`, then the features, and the workspace packages if the app is in a monorepo:
    `grep -rli "<concept>" src/shared src/features`.
 2. **Use or extend** — an existing component with a new prop or a `cva` variant
    (`size`, `tone`, `variant`). Repeated class strings across components are a
    missing variant.
 3. **Promote** — a piece used by a **second** feature moves to `shared/ui/`
-   (component), `shared/hooks/` (hook) or `shared/lib/` (pure helper), the same day.
+   (component), `shared/hooks/` (hook) or `shared/lib/` (pure helper), the same day. In a monorepo,
+   a piece used by several apps can move to a shared package instead.
 4. **Create** only when nothing fits, in the narrowest place (the feature), and
    promote later.
 
 Rules that keep reuse possible:
 
 - **Features never import Radix directly.** Every interactive primitive comes from
-  `shared/ui/` (`dropdown-menu`, `popover`, `command`…); add a missing one through
+  `shared/ui/` or a shared UI package (`dropdown-menu`, `popover`, `command`…); add a missing one through
   the shadcn CLI.
 - **No raw HTML for things a primitive covers**: `<Button>` (including
   `variant="link"`), `<Input>`, `<Label>`, `SearchInput`, `FieldGroup`.

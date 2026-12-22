@@ -101,7 +101,6 @@ description: >
   Load before <actions> <recognisable object or file>: <topics>.
 license: MIT
 user-invocable: true
-model: sonnet
 allowed-tools: Read, Bash, Grep, Glob, WebSearch
 metadata:
   author: powerplatform-bestpractices
