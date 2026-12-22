@@ -1,7 +1,7 @@
 // Offline tests: node --test plugins/ppbp-codeapps/hooks/tests/protect-generated.test.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -72,4 +72,12 @@ test("lets src/generated/ through outside a Code App", () => {
 test("never blocks on an unexpected input", () => {
   for (const stdin of ["", "not json", "null", "{}", '{"tool_input":null}', '{"tool_input":{"file_path":42}}', '{"tool_input":"{"}'])
     assert.equal(runRaw(stdin), "");
+});
+
+test("never blocks without Node", { skip: process.platform === "win32" }, () => {
+  const config = JSON.parse(readFileSync(new URL("../hooks.json", import.meta.url), "utf8"));
+  const { command } = config.hooks.PreToolUse[0].hooks[0];
+  const result = spawnSync("/bin/sh", ["-c", command], { env: { PATH: "" }, input: "{}", encoding: "utf8" });
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout, "");
 });

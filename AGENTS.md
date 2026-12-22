@@ -2,8 +2,6 @@
 
 Authoring and consistency rules for this repository. Every coding agent reads this file. There is no `CLAUDE.md` and no `.github/copilot-instructions.md`, and none should be added.
 
-> **Migration in progress.** `ppbp-codeapps` follows this file. The other plugins keep their previous structure (several skills, an overview skill) until they are migrated.
-
 ## What this repo is
 
 A plugin marketplace of Power Platform best practices for Dataverse, ALM, Code Apps, Generative Pages and Dataverse plug-ins.
@@ -143,7 +141,7 @@ An agent sees only `SKILL.md` when the skill loads, so every reference is listed
 A hook is allowed only when it protects a **universal mandatory rule**, with no configuration and no project convention. Today that means one rule: never edit generated code by hand.
 
 - One Node `.mjs` script per plugin, without dependencies, that works on Windows, macOS and Linux.
-- `hooks/hooks.json` uses the Claude Code format, which Copilot CLI also reads. Reference the script with `${CLAUDE_PLUGIN_ROOT}`.
+- `hooks/hooks.json` uses the Claude Code format, which Copilot CLI also reads. Reference the script with `${CLAUDE_PLUGIN_ROOT}`, and end the command with `; exit 0`, so that a machine without Node loses the protection but can still edit.
 - The message says why the edit is blocked and how to regenerate.
 - Every other file passes, and an internal error never blocks. Always exit with code 0: Copilot CLI treats any other code as a refusal.
 - The rule stays written in the skill, which never depends on the hook.

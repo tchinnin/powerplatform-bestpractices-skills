@@ -7,7 +7,7 @@ to the data, in one transaction, under the platform's security, and every client
 business rule that must hold.
 
 Design (bound vs unbound, parameters, plug-in class, `InvalidPluginExecutionException`)
-is owned by `ppbp-dv-custom-api`. This file covers the decision and the client side.
+is owned by `ppbp-dataverse-plugins`. This file covers the decision and the client side.
 
 ## When to propose a Custom API
 
@@ -157,7 +157,7 @@ export const ordersActions = {
 ```
 
 Parameter names (`Reason`, `ClosedLines`) are the Custom API's unique names — the
-public contract fixed at creation (see `ppbp-dv-custom-api`).
+public contract fixed at creation (see `ppbp-dataverse-plugins`).
 
 ## Bounded concurrency — only for independent writes
 

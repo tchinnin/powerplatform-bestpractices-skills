@@ -9,7 +9,7 @@ user-invocable: true
 allowed-tools: Read, Bash, Grep, Glob, WebSearch
 metadata:
   author: powerplatform-bestpractices
-  version: "3.0.0"
+  version: "3.0.1"
 ---
 
 # Power Apps Code Apps
@@ -65,7 +65,7 @@ A project may change these choices.
 ## Boundaries
 
 - Scaffold, authentication, data sources, deployment → official `code-apps-preview:create-code-app` and `add-*` skills. Follow them for every procedure; if they are missing, recommend installing them. The rules above hold without them.
-- Custom API design and plug-ins → `ppbp-dv-custom-api`, `ppbp-dv-plugins-overview`
-- Tables, columns, alternate keys → `ppbp-dv-tables`, `ppbp-dv-columns`
-- Solutions and environments → `ppbp-alm-solutions`
-- Generative Pages in model-driven apps → `ppbp-genpages-overview`
+- Custom API design and plug-ins → `ppbp-dataverse-plugins`
+- Tables, columns, alternate keys → `ppbp-dataverse-metadata`
+- Solutions and environments → `ppbp-alm`
+- Generative Pages in model-driven apps → `ppbp-generativepages`

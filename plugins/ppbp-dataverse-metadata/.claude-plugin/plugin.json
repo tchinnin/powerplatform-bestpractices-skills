@@ -1,7 +1,7 @@
 {
   "name": "ppbp-dataverse-metadata",
-  "version": "3.0.0",
-  "description": "Dataverse schema design best practices: table, column and global Choice conventions, model review, and dev-only, confirm-first change principles — whatever tool applies the changes.",
+  "version": "4.0.0",
+  "description": "Dataverse schema best practices in one skill: naming, tables, ownership, columns, global Choices, safe changes, model documentation and review.",
   "author": {
     "name": "Théophile Chin-nin",
     "url": "https://github.com/tchinnin"

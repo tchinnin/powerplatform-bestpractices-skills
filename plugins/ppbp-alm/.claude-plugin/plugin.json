@@ -1,7 +1,7 @@
 {
   "name": "ppbp-alm",
-  "version": "1.4.1",
-  "description": "Power Platform ALM best practices: solution design, naming, versioning, segmentation layers, dependency ordering, and deployment pipelines.",
+  "version": "2.0.0",
+  "description": "Power Platform ALM best practices in one skill: solution names, versions, layers and dependencies, managed deployments, validation and approvals.",
   "author": {
     "name": "Théophile Chin-nin",
     "url": "https://github.com/tchinnin"

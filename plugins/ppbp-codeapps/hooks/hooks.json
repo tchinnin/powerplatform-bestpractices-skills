@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/protect-generated.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/protect-generated.mjs\"; exit 0",
             "timeout": 10
           }
         ]

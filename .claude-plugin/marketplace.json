@@ -6,18 +6,12 @@
   },
   "metadata": {
     "description": "Best-practice skills for Power Platform development with Claude Code and GitHub Copilot",
-    "version": "0.6.1"
+    "version": "0.7.0"
   },
   "plugins": [
     {
-      "name": "ppbp-overview",
-      "description": "Power Platform project orientation: canonical repository layout, skill routing, README requirements, and agent instruction files.",
-      "source": "./plugins/ppbp-overview",
-      "homepage": "https://github.com/tchinnin/powerplatform-bestpractices-skills"
-    },
-    {
       "name": "ppbp-alm",
-      "description": "Power Platform ALM best practices: solution design, naming, versioning, segmentation, and deployment pipelines.",
+      "description": "Power Platform ALM best practices in one skill: solution names, versions, layers and dependencies, managed deployments, validation and approvals.",
       "source": "./plugins/ppbp-alm",
       "homepage": "https://github.com/tchinnin/powerplatform-bestpractices-skills"
     },
@@ -29,25 +23,25 @@
     },
     {
       "name": "ppbp-dataverse-metadata",
-      "description": "Dataverse schema design best practices: table, column and global Choice conventions, model review, and dev-only, confirm-first change principles — whatever tool applies the changes.",
+      "description": "Dataverse schema best practices in one skill: naming, tables, ownership, columns, global Choices, safe changes, model documentation and review.",
       "source": "./plugins/ppbp-dataverse-metadata",
       "homepage": "https://github.com/tchinnin/powerplatform-bestpractices-skills"
     },
     {
       "name": "ppbp-dataverse-plugins",
-      "description": "Dataverse plug-in best practices: project scaffolding and build, step and Custom API design, and dev-only, confirm-first registration principles — whatever tool registers them.",
+      "description": "Dataverse plug-in best practices in one skill: project creation and build, steps, Custom APIs, registration and removal, tests, plus a hook that protects generated early-bound classes.",
       "source": "./plugins/ppbp-dataverse-plugins",
       "homepage": "https://github.com/tchinnin/powerplatform-bestpractices-skills"
     },
     {
       "name": "ppbp-generativepages",
-      "description": "Power Apps Generative Pages best practices: repository organisation, page naming and splitting, and Fluent v9 branding with the shared uxui/ design system.",
+      "description": "Generative Pages best practices in one skill: page scope, Fluent v9 branding, light and dark modes, HTML mockups.",
       "source": "./plugins/ppbp-generativepages",
       "homepage": "https://github.com/tchinnin/powerplatform-bestpractices-skills"
     },
     {
       "name": "ppbp-dataverse-data",
-      "description": "Dataverse data manipulation best practices: script naming and lifecycle, idempotency, initial data import, bulk operations, dependency ordering, and environment segmentation.",
+      "description": "Dataverse data best practices in one skill: idempotent scripts, natural keys, load order, partial failures, test and production data kept apart, traceability.",
       "source": "./plugins/ppbp-dataverse-data",
       "homepage": "https://github.com/tchinnin/powerplatform-bestpractices-skills"
     }
