@@ -22,20 +22,20 @@ metadata:
 
 1. **Never edit generated early-bound classes by hand**; regenerate them with `pac modelbuilder build` when the schema changes. The edit is lost at the next generation and the code stops matching the real schema.
 2. **Create the project with `pac plugin init`, never by hand**, and keep `PrivateAssets="All"` on `Microsoft.CrmSdk.CoreAssemblies`. A hand-made project misses the base class and the package setup, and without that attribute the package ships its own copy of the Dataverse SDK.
-3. **Deploy a new project as a plug-in package (`.nupkg`), not as a plug-in assembly.** A package carries its dependencies and needs no signing; an assembly can't carry them and must be signed. A project already registered as an assembly stays one.
-4. **Ask the user for the root namespace before creating the project.** It is part of the name of every registered class, so changing it later means registering the steps again.
-5. **Target `net48`.** Plug-ins run on .NET Framework; `net8.0` is only for client code that calls Dataverse.
-6. **Keep no state in instance fields.** Dataverse reuses plug-in instances, so data leaks from one execution to the next.
-7. **Before each release, bump the build or revision number and run `dotnet clean`; never change the major or minor number of a registered assembly.** Otherwise the old code ships silently, or the import creates a different assembly and the steps keep calling the old one.
-8. **Register only in dev, in its unmanaged solution, after the user confirms the environment and the exact change.** Other environments receive the managed solution; a direct change there bypasses the delivery and can block the next one.
-9. **Never delete a step, an image or a plug-in without a double confirmation. If it is deployed managed downstream, remove it over two releases: the steps first, the plug-ins in a later one.** Removing both at once fails on dependencies and blocks the delivery.
-10. **Agree on a Custom API's contract with the user before creating it.** Binding, parameter names, types and optional flags are fixed at creation; changing one means deleting and recreating it, and breaks its callers.
+3. **Ask the user for the root namespace before creating the project.** It is part of the name of every registered class, so changing it later means registering the steps again.
+4. **Target `net48`.** Plug-ins run on .NET Framework; `net8.0` is only for client code that calls Dataverse.
+5. **Keep no state in instance fields.** Dataverse reuses plug-in instances, so data leaks from one execution to the next.
+6. **Before each release, bump the build or revision number and run `dotnet clean`; never change the major or minor number of a registered assembly.** Otherwise the old code ships silently, or the import creates a different assembly and the steps keep calling the old one.
+7. **Register only in dev, in its unmanaged solution, after the user confirms the environment and the exact change.** Other environments receive the managed solution; a direct change there bypasses the delivery and can block the next one.
+8. **Never delete a step, an image or a plug-in without a double confirmation. If it is deployed managed downstream, remove it over two releases: the steps first, the plug-ins in a later one.** Removing both at once fails on dependencies and blocks the delivery.
+9. **Agree on a Custom API's contract with the user before creating it.** Binding, parameter names, types and optional flags are fixed at creation; changing one means deleting and recreating it, and breaks its callers.
 
 ## Defaults
 
 A project may change these choices.
 
-- **Project:** Git repository; one folder per plug-in project; namespace `Company.Team.Project`; unsigned assemblies in the package; environments described in one place, for example root `.env.<stage>` files, without secrets.
+- **Package, not assembly (strongly recommended):** a new project is deployed as a plug-in package (`.nupkg`, unsigned), and you say so clearly to the user when you create it. A project already registered as an assembly stays one.
+- **Project:** Git repository; one folder per plug-in project; namespace `Company.Team.Project`; environments described in one place, for example root `.env.<stage>` files, without secrets.
 - **Code:** extend `PluginBase` and override `ExecuteDataversePlugin`; early-bound classes, not `entity["attribute"]`; explicit columns, never `ColumnSet(true)`.
 - **Steps:** an attribute filter on every `Update` step; the smallest image; synchronous for validation and enrichment, asynchronous for notifications, integrations and slow work.
 - **Errors:** `InvalidPluginExecutionException` for what the user must see; trace before rethrowing in asynchronous steps.

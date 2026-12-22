@@ -14,9 +14,10 @@ commands are here.
    Keep it consistent with the solution publisher and the project code. For example,
    publisher *Contoso Sales* with project code `crm` gives `Contoso.Sales.Crm`.
    Early-bound classes go in `<RootNamespace>.Models`.
-2. **Deploy a new project as a plug-in package, not as an assembly.** A package carries
-   dependent assemblies and needs no signing. Keep assembly registration for projects that
-   already use it.
+2. **Package or assembly? Strongly prefer a plug-in package for a new project**, and use it
+   by default: it carries dependent assemblies and needs no signing. **Tell the user clearly
+   when you create the project** that it will be deployed as a package, and why, so they can
+   object. A project already registered as an assembly stays one.
    - For a package, pass `--skip-signing`. If one assembly is signed, every assembly it
      depends on must be signed too.
    - Keep the generated strong-name key (`.snk`) only for a project registered as an

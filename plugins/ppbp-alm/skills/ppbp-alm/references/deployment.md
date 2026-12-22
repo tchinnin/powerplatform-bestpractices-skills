@@ -15,7 +15,8 @@ changes.
 
 ## Sequence
 
-1. **Export from dev** as managed.
+1. **Export from dev** as managed, or pack the managed solution from its source
+   ([`source-control.md`](source-control.md)).
 2. **Validate** before importing: run the solution checker (`pac solution check` or
    equivalent) to catch errors early.
 3. **Import to UAT**, solution by solution, in the exact order of the dependency graph. If

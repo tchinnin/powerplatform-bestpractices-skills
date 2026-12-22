@@ -18,7 +18,7 @@ Each plugin holds one skill of the same name.
 | `ppbp-dataverse-plugins` | Dataverse plug-ins: project, build, steps, Custom APIs, registration and removal, tests |
 | `ppbp-dataverse-metadata` | Dataverse schema: naming, tables, columns, global Choices, safe changes, model documentation, review |
 | `ppbp-dataverse-data` | Dataverse records: scripts, imports, idempotence, traceability |
-| `ppbp-alm` | Solutions and deployment: names, versions, layers, dependencies, approvals |
+| `ppbp-alm` | Solutions and deployment: names, versions, layers, source control, dependencies, approvals |
 | `ppbp-generativepages` | Generative Pages in model-driven apps: page scope, Fluent v9 branding, mockups |
 
 `ppbp-codeapps` and `ppbp-dataverse-plugins` also contain a hook that blocks manual edits to generated code (`src/generated/` in a Code App, early-bound C# classes) and says how to regenerate it. It needs Node.js on the `PATH`. It works in Claude Code and in GitHub Copilot CLI; it has not been tested in VS Code.

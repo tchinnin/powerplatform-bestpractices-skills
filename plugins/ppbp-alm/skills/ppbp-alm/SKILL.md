@@ -31,7 +31,8 @@ metadata:
 
 A project may change these choices.
 
-- **Project:** Git repository; stages named `dev`, `uat`, `prod` everywhere; each environment described in one place, for example root `.env.<stage>` files, without secrets.
+- **Source:** work in a Git repository, and keep each solution there unpacked with package type `Both` (managed and unmanaged).
+- **Environments:** stages named `dev`, `uat`, `prod` everywhere; each environment described in one place, for example root `.env.<stage>` files, without secrets.
 - **Deployment:** through a pipeline rather than by hand, with the exact solution version, never "latest".
 - **Layers:** split by stability and release pace: Base, Core, then App and Integration. Keep Base thin.
 - **Names:** `Contoso Core` for people, `prfx_code_Core` as unique name; no date, no version.
@@ -43,11 +44,12 @@ A project may change these choices.
 | Before you… | Read |
 |---|---|
 | create, name, split or version a solution, or choose where a component goes | `references/solutions.md` |
+| export a solution to the repository, or pack it from its source | `references/source-control.md` |
 | import into an environment, deploy, or write a pipeline | `references/deployment.md` |
 
 ## Boundaries
 
-- Creating, exporting and importing solutions → official `dataverse:dv-solution`. If it is missing, recommend installing it. The rules above hold without it.
+- Procedure to create, export and import solutions → official `dataverse:dv-solution`. If it is missing, recommend installing it. The rules above hold without it.
 - No official Microsoft skill covers deployment pipelines.
 - Tables, columns, Choices → `ppbp-dataverse-metadata`
 - Plug-ins, including their removal from managed environments over two releases → `ppbp-dataverse-plugins`
