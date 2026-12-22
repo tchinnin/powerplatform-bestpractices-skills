@@ -29,7 +29,7 @@ writing Dataverse code.
 |---|---|---|---|
 | 1 | **Native generated service** (`getAll` with `select`, `filter`, `orderBy`, `maxPageSize` / `top`, `count`) | CRUD, filtered and sorted lists, counts up to 5,000 | This file |
 | 2 | **FetchXML through the Dataverse connector** (`shared_commondataserviceforapps`) | Aggregates, `distinct`, `link-entity` with conditions, `exists` on related tables, filters on a collection under a lookup, `$expand` | [`fetchxml.md`](fetchxml.md) |
-| 3 | **Custom API** — **bound** (one record's scope) or **unbound** (global) | Business processing, one user action → several writes, atomic multi-row updates, rules that must hold for every client, heavy aggregation | [`custom-api.md`](custom-api.md); design → `ppbp-dv-custom-api` |
+| 3 | **Custom API** — **bound** (one record's scope) or **unbound** (global) | Business processing, one user action → several writes, atomic multi-row updates, rules that must hold for every client, heavy aggregation | [`custom-api.md`](custom-api.md); design → `ppbp-dataverse-plugins` |
 
 **Don't hesitate to propose a Custom API.** If one user intent produces more than one
 write, or a write guarded by a business rule, present a Custom API proposal (name,

@@ -2,8 +2,6 @@
 
 Authoring and consistency rules for this repository. Every coding agent reads this file. There is no `CLAUDE.md` and no `.github/copilot-instructions.md`, and none should be added.
 
-> **Migration in progress.** `ppbp-codeapps` follows this file. The other plugins keep their previous structure (several skills, an overview skill) until they are migrated.
-
 ## What this repo is
 
 A plugin marketplace of Power Platform best practices for Dataverse, ALM, Code Apps, Generative Pages and Dataverse plug-ins.

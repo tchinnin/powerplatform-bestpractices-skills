@@ -1,7 +1,7 @@
 {
   "name": "ppbp-dataverse-plugins",
-  "version": "3.0.1",
-  "description": "Dataverse plug-in best practices: project scaffolding and build, step and Custom API design, and dev-only, confirm-first registration principles — whatever tool registers them.",
+  "version": "4.0.0",
+  "description": "Dataverse plug-in best practices in one skill: project creation and build, steps, Custom APIs, registration and removal, tests, plus a hook that protects generated early-bound classes.",
   "author": {
     "name": "Théophile Chin-nin",
     "url": "https://github.com/tchinnin"

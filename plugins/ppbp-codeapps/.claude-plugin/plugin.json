@@ -1,6 +1,6 @@
 {
   "name": "ppbp-codeapps",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Power Apps Code Apps best practices in one skill: mandatory rules, defaults and references for architecture, state, routing, Dataverse calls, components, errors, theming, tooling and review, plus a hook that protects src/generated/.",
   "author": {
     "name": "Théophile Chin-nin",

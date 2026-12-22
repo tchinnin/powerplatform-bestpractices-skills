@@ -51,7 +51,7 @@ suggestion to add the rule to the right reference.
    one table per priority, numbered findings, file and line range, observable
    consequence, one concrete fix with its source reference, then a suggested order of work.
 7. **Hand off.** Offer to fix findings in the suggested order, one group at a time, with
-   the user's confirmation. Proposed Custom APIs go through `ppbp-dv-custom-api`.
+   the user's confirmation. Proposed Custom APIs go through `ppbp-dataverse-plugins`.
 
 ## Priorities
 
