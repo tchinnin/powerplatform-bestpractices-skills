@@ -5,10 +5,9 @@ Dataverse, screen by screen and action by action. It is the document a reviewer
 reads to judge the app's load on Dataverse, and the place where every deviation
 from "one bounded, server-filtered call" is justified.
 
-- **Location:** `docs/<app-name>/dataverse-calls.md`, at the repository root (see
-  `ppbp-codeapps-overview` → Repository layout). Other app documentation may sit
-  next to it in `docs/<app-name>/`.
-- **Updated in the same change** as any new or modified call (service function,
+- **Location:** `docs/<app-name>/dataverse-calls.md`, at the project root. Other app
+  documentation may sit next to it in `docs/<app-name>/`.
+- **Created with the first Dataverse call, then updated in the same change** as any new or modified call (service function,
   query, mutation, FetchXML, Custom API).
 - **Describes what and why, not the code.** Query details live in the code; the map
   says which table, which scope, which channel, how often.

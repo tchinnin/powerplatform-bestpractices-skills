@@ -1,7 +1,7 @@
 {
   "name": "ppbp-codeapps",
-  "version": "2.1.0",
-  "description": "Power Apps Code Apps best practices: starter template and tooling baseline, UI/logic layering, component reuse with shared tables and async states, server-side Dataverse data access (OData, FetchXML via connector, Custom APIs) through TanStack Query, centralised error handling, React conventions, app review, and UX/UI theming.",
+  "version": "3.0.0",
+  "description": "Power Apps Code Apps best practices in one skill: mandatory rules, defaults and references for architecture, state, routing, Dataverse calls, components, errors, theming, tooling and review, plus a hook that protects src/generated/.",
   "author": {
     "name": "Théophile Chin-nin",
     "url": "https://github.com/tchinnin"

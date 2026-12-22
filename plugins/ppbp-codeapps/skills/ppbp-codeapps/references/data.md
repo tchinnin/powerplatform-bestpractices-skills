@@ -1,4 +1,127 @@
-# TanStack Query over the generated services
+# Dataverse and connector data access
+
+`code-apps-preview:add-dataverse` and the other `add-*` skills own how data sources are
+added and generated; `add-dataverse/references/dataverse-reference.md` owns the field
+rules (choices, virtual fields, lookups, files, formatted values). Read it before
+writing Dataverse code.
+
+> ## 🚨 The server does the work
+>
+> Filtering, sorting, joining, counting and aggregating happen **in Dataverse**,
+> never in the browser. A `queryFn` returns **one bounded page**. Loading many pages
+> to filter, count or aggregate in JavaScript — e.g. 30 pages × 500 rows — is
+> **forbidden**, whatever the dataset size today. If you need "all rows", you are
+> asking the wrong question: ask the server for the answer.
+
+## Rule 0 — every call: service wrapper + TanStack Query
+
+- Every Dataverse or connector call lives in `src/services/` (no React) and goes
+  through `run` / `runPage` / `runOrNull` ([`errors.md`](errors.md)).
+- Every read is a `useQuery` / `useInfiniteQuery`; every write is a `useMutation`.
+  No exception: no service call from a component, a handler or an effect, and no
+  write queue built with refs and state outside `useMutation`.
+- **Never edit `src/generated/`** — regenerate through the official `add-*` procedure.
+  Never import from `.power/` or through relative paths into generated internals.
+
+## The delegation ladder — go down only when the step above can't do it
+
+| Step | Channel | Use for | Reference |
+|---|---|---|---|
+| 1 | **Native generated service** (`getAll` with `select`, `filter`, `orderBy`, `maxPageSize` / `top`, `count`) | CRUD, filtered and sorted lists, counts up to 5,000 | This file |
+| 2 | **FetchXML through the Dataverse connector** (`shared_commondataserviceforapps`) | Aggregates, `distinct`, `link-entity` with conditions, `exists` on related tables, filters on a collection under a lookup, `$expand` | [`fetchxml.md`](fetchxml.md) |
+| 3 | **Custom API** — **bound** (one record's scope) or **unbound** (global) | Business processing, one user action → several writes, atomic multi-row updates, rules that must hold for every client, heavy aggregation | [`custom-api.md`](custom-api.md); design → `ppbp-dv-custom-api` |
+
+**Don't hesitate to propose a Custom API.** If one user intent produces more than one
+write, or a write guarded by a business rule, present a Custom API proposal (name,
+bound/unbound, parameters, transaction) instead of orchestrating it in the browser.
+
+## Reads
+
+- **Every list is bounded.** Paged lists use `maxPageSize` + the SDK `skipToken` (or
+  FetchXML `count` + `page` + paging cookie) through `useInfiniteQuery`, one page per
+  `queryFn` call. Non-paged lists (dropdowns, recent items) use `top` with an order.
+  No `getAll()` without a bound.
+- **Minimal columns** (`select` / `<attribute>`), deterministic order (a unique last
+  sort column).
+- **Counts come from the server**: `count: true` on the first page (≤ 5,000), or a
+  FetchXML aggregate keyed on the same debounced filters — never `rows.length` of a
+  full load.
+- **One call per page.** Compute derived flags in the same FetchXML (`link-entity`,
+  `exists`). A second call per page needs a platform reason, written in the call map.
+- **One query per data need**, keyed on the debounced input — not two queries for the
+  "initial" and "typed" values plus a `fetchQuery` on top.
+- **Lookups, not N+1.** Resolve related data with `$expand` / `link-entity` or one
+  `In(...)` query for a page's ids, never one call per row.
+- **Query helpers are shared:** `lib/odata.ts` (`odataString`, `eq`, `inFilter`,
+  `and`) and `lib/fetchxml.ts` (`xmlEscape`, `likeContains`, `condition`, …) — never
+  rebuilt per service. Payloads are typed against the generated model (no `as never`).
+
+## TanStack Query conventions
+
+- **Every query defined once** with `queryOptions` / `infiniteQueryOptions` in
+  `<feature>.queries.ts`, keys from a per-feature factory (including polling and
+  mutation keys), reused by hooks, loaders, `fetchQuery` and `ensureQueryData`.
+- **Conditional queries use TanStack's `skipToken`** — no `enabled: !!x` + `x!`, no
+  "idle" key, no throw in `queryFn` for a missing input.
+- **Writes:** `useMutation` with a `mutationKey`, called with `mutate(vars, { onSuccess })`;
+  `isPending` drives the UI — no `mutateAsync` + `try/catch`, no `submitting` state.
+- **One cache strategy per mutation:** patch the cache with the row the server
+  returns (`setQueryData` / `setQueriesData`) **or** invalidate — never both, never a
+  manual `refetch()`.
+- **`staleTime` chosen per query** from the cache policy table (reference data `∞`,
+  edited lists ~30 s, polling `0` + `refetchInterval`).
+- `isPending` (no data yet) vs `isFetching` (background) — never `isLoading` for skeletons.
+
+## Writes
+
+- **Atomic multi-row change → Custom API** (plug-in using `UpdateMultiple` /
+  `CreateMultiple` in one transaction). N PATCHes from the browser, even with a
+  concurrency limit, leave data half-updated when one fails.
+- **Bounded concurrency** (`lib/concurrency.ts`) is acceptable only for independent
+  writes where partial success is fine and failures can be retried.
+- **No find-then-create.** Uniqueness is enforced by an **alternate key**; create and
+  handle the `duplicate` error kind, or upsert server-side in a Custom API.
+- Use the row returned by `create` / `update` instead of reading it again.
+
+## The call map is mandatory
+
+Every app documents its calls in `docs/<app-name>/dataverse-calls.md`: one row per
+call (table, scope, channel, cache) and the calls per user action. Update it in the
+same change as any new or modified call. Template:
+[`call-map.md`](call-map.md).
+
+## Common issue: the native client pages 500 rows at a time
+
+`getAll()` without `top` returns a page of 500 rows plus a `skipToken`; looping on
+that token silently loads the whole table. Page with `maxPageSize` through
+`useInfiniteQuery`, or bound with `top`. See
+"Service wrapper" below.
+
+## Common issue: FetchXML and `$expand` need the connector
+
+The native client exposes neither, and the official `add-connector` redirects
+`commondataservice` to native Dataverse. Add `shared_commondataserviceforapps` as a
+connector data source; wrapper and paging cookie handling in
+[`fetchxml.md`](fetchxml.md).
+
+## Common issue: nested `$expand` breaks paging
+
+Expanding a collection inside another collection fails on page 2 with
+`Paging Cookie And Query Do Not Match`. Page the ids with FetchXML, then read their
+detail in one bounded `$expand` call — [`fetchxml.md`](fetchxml.md).
+
+## Common issue: refetching an infinite list reloads every page
+
+A refetch replays every cached page sequentially. Trim hidden lists to page 1
+(`meta: { firstPageOnly: true }`) and patch the cache on writes — see
+"Infinite lists" below.
+
+## Common issue: two different `skipToken`s
+
+The SDK's `IOperationResult.skipToken` is a paging cursor; TanStack's `skipToken`
+disables a query. Confusing them breaks paging or silently disables fetching.
+
+## The full pattern in code
 
 Full pattern for server state in a Code App:
 generated service → `src/services/` wrapper → feature `.queries.ts` → hooks → component.
@@ -12,12 +135,9 @@ skills; check them with `grep` before writing the wrapper. Field-level rules
 `code-apps-preview:add-dataverse` → `dataverse-reference.md`.
 
 The result helpers (`run`, `runPage`, `runOrNull`, `Page`) and the `QueryClient`
-(global error channels, `meta` typing) come from `ppbp-codeapps-errors` →
-`references/error-handling.md`.
+(global error channels, `meta` typing) come from [`errors.md`](errors.md).
 
----
-
-## 1. Service wrapper — no React, bounded, filtered on the server
+### Service wrapper — no React, bounded, filtered on the server
 
 ```ts
 // src/services/samples.service.ts
@@ -95,7 +215,7 @@ export const samplesService = {
 The payloads are typed against the generated model: no `as never`, no
 `as Parameters<…>`. If the compiler rejects a payload, the payload is wrong.
 
-## 2. Query-string helpers — one module, escaping included
+### Query-string helpers — one module, escaping included
 
 ```ts
 // src/lib/odata.ts
@@ -125,7 +245,7 @@ export function and(...parts: (string | undefined)[]): string {
 }
 ```
 
-## 3. Feature queries — key factory, `queryOptions`, hooks
+### Feature queries — key factory, `queryOptions`, hooks
 
 ```ts
 // src/components/samples/samples.queries.ts
@@ -253,7 +373,7 @@ Rules embodied above:
 - **Every write has a `mutationKey`**, so `useMutationState` and the global error
   channel see it.
 
-## 4. Imperative reads and polling
+### Imperative reads and polling
 
 ```ts
 // Reading inside a handler — through the same queryOptions, so cache and dedup apply.
@@ -285,7 +405,7 @@ export const jobStatusOptions = (jobId: string | undefined) =>
   });
 ```
 
-## 5. Cache policy — choose `staleTime` per query
+### Cache policy — choose `staleTime` per query
 
 | Data | `staleTime` | Why |
 |---|---|---|
@@ -298,7 +418,7 @@ export const jobStatusOptions = (jobId: string | undefined) =>
 Never set `Infinity` on data other users change. Never leave a polled or
 frequently changing query on the default.
 
-## 6. Infinite lists — keep only page 1 when nobody watches
+### Infinite lists — keep only page 1 when nobody watches
 
 An infinite query that is refetched reloads **every page in its cache**, one after
 the other. Once a list is no longer displayed (route left, filter changed), trim it
@@ -347,11 +467,11 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 }
 ```
 
-Writes on a displayed infinite list patch the cache (§3) rather than invalidating
+Writes on a displayed infinite list patch the cache (see "Feature queries") rather than invalidating
 it, for the same reason. When a write must mark a list stale without reloading it
 now, use `invalidateQueries({ queryKey, refetchType: "none" })`.
 
-## 7. Component usage
+### Component usage
 
 ```tsx
 // src/components/samples/sample-list.tsx
@@ -390,11 +510,10 @@ export function SampleList({ scope, onOpen, onArchive }: Props) {
 }
 ```
 
-`DataTable` and `useInfiniteScroll` are in `ppbp-codeapps-components` →
-`references/data-table.md`; `useSampleFilters` in `ppbp-codeapps-architecture` →
-`references/stores.md`.
+`DataTable` and `useInfiniteScroll` are in [`components.md`](components.md);
+`useSampleFilters` in [`state.md`](state.md).
 
-## 8. Mutation side effects in the caller
+### Mutation side effects in the caller
 
 ```tsx
 // src/components/samples/rename-sample-dialog.tsx (excerpt)
@@ -421,7 +540,7 @@ return (
 - **On-demand downloads** may use `useMutation` (an imperative, uncached read). Add
   a comment saying so, so nobody "fixes" it into a query.
 
-## 9. Preloading from the router
+### Preloading from the router
 
 ```tsx
 // src/router.tsx (excerpt — keep the template's basename block above it)
@@ -440,7 +559,7 @@ export const sampleRoutes: RouteObject[] = [
 
 The page reads with `useSample(id)`; the loader only warms the cache.
 
-## 10. Testing Query hooks
+### Testing Query hooks
 
 Fresh `QueryClient` per test, `retry: false`, the `src/services/` layer mocked — the
 SDK cannot run outside the Power Apps host.
@@ -481,19 +600,27 @@ describe("useSample", () => {
 
 (`as never` is acceptable in test fixtures only.)
 
-## Wrong / correct
+## Anti-patterns
 
-| Wrong | Correct |
+| Anti-pattern | Correct approach |
 |---|---|
-| `useEffect(() => { Service.getAll().then(setRows) }, [])` | `useSamples(filters)` over `sampleListOptions` |
-| `do { r = await getAll({ skipToken }) } while (r.skipToken)` in one `queryFn` | `useInfiniteQuery`, one page per `queryFn` call |
+| **Looping over every page in one `queryFn`** (`while (skipToken)`), then filtering / counting / aggregating in JS. | Server-side filter, FetchXML aggregate, or Custom API; `useInfiniteQuery` for display. |
+| **`getAll()` / `listRecords` with no bound**, or `top: 5000` "to be safe". | `maxPageSize` paging or `top` + order sized to the UI. |
+| **Filtering, sorting or counting server data in the browser.** | `filter` / `orderBy` / `count`, or FetchXML. |
+| **One call per row** (lookup names, flags, children). | `$expand`, `link-entity`, or one `In(...)` call per page. |
+| **N updates from the browser for one user action.** | Custom API with `UpdateMultiple` in one transaction. |
+| **Find-then-create** on a natural key. | Alternate key + `duplicate` handling, or server-side upsert. |
+| **Calling a service from a component or handler** (`service.list…()` in a page). | Query hook, or `queryClient.fetchQuery(xxxOptions(...))` inside a hook. |
+| **Raw query objects / keys rewritten inline**, hand-written polling keys. | `queryOptions` + key factory, reused everywhere. |
+| **"Idle" keys, `scope!`, throwing in `queryFn` when an input is missing.** | TanStack `skipToken`. |
+| **`setQueryData` followed by `invalidateQueries`.** | One strategy per mutation. |
+| **`mutateAsync` + `try/catch`, `submitting` state, writes outside `useMutation`.** | `mutate` with callbacks, `isPending`, `mutationKey`. |
+| **`staleTime: Infinity` on data other users edit**, or the default left on polled data. | `staleTime` from the cache policy table. |
+| **OData `In(...)`, escaping or mapping helpers redefined per service**; `as never` payloads. | `lib/odata.ts`, `lib/fetchxml.ts`, typed payloads. |
+| **Hand-editing `src/generated/`** or importing from `.power/`. | Regenerate via the official `add-*` skills. |
+| **A new call without updating `docs/<app-name>/dataverse-calls.md`.** | Update the call map in the same change. |
 | `getAll({ top: 50, skipToken })` to page | `getAll({ maxPageSize: 50, skipToken })`; `top` only for bounded lists |
-| `queryKey: ['samples-' + id]` / `[...all, "idle"]` | `sampleKeys.detail(id)` + `skipToken` |
-| `{ queryKey, queryFn }` rewritten inline for a `fetchQuery` | `queryClient.fetchQuery(sampleDetailOptions(id))` |
-| `onSuccess: () => { setQueryData(...); invalidateQueries(...) }` | One of the two |
 | `onSuccess: () => refetch()` | `invalidateQueries` on the factory key (promise returned) |
-| `mutateAsync` + `try/catch` + `useState(submitting)` | `mutate(vars, { onSuccess })` + `isPending` |
-| Writes queued by hand with refs, outside `useMutation` | `useMutation` with a `mutationKey`; drafts may stay local |
 | `isLoading` to show a skeleton | `isPending` (no data yet) |
 | `new QueryClient()` inside a component | Module-level client in `providers/query-client.ts` |
 | `const [rows, setRows] = useState(query.data)` | Use `query.data` directly, or `select` |

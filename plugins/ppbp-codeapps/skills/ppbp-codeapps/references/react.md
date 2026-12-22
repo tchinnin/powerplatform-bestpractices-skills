@@ -1,33 +1,8 @@
----
-name: ppbp-codeapps-react
-description: >
-  Generic React 19 and TypeScript rules (community standards, react.dev) as applied in
-  Power Apps Code Apps: hooks, derived state, effects, list keys, conditional
-  rendering, strict typing without non-null assertions, measured performance and
-  behaviour-driven tests. Use when the user writes or reviews idiomatic React or
-  TypeScript in a Code App — useEffect, useState, useMemo, keys, props typing,
-  re-render performance, tests — independently of data access and architecture.
-license: MIT
-user-invocable: true
-model: sonnet
-allowed-tools: Read, Bash, Grep, Glob, WebSearch
-metadata:
-  author: powerplatform-bestpractices
-  version: "2.0.0"
----
+# React 19 and TypeScript
 
-## Official skill
-
-`code-apps-preview:create-code-app` owns the stack and the React version the
-template ships. **Load it first**; if it is not active, **strongly recommend the user
-install it**. This skill holds only generic React rules — the ones agents most often
-get wrong — and applies them to Code Apps. Authoritative sources: react.dev ("You
-Might Not Need an Effect", "Rules of Hooks", "Preserving and Resetting State"),
-typescriptlang.org.
-
-Code App-specific rules live in the sibling skills: layers and state placement
-(`ppbp-codeapps-architecture`), data and TanStack Query (`ppbp-codeapps-data`),
-components and forms (`ppbp-codeapps-components`), errors (`ppbp-codeapps-errors`).
+Generic rules, the ones agents most often get wrong, applied to Code Apps.
+Authoritative sources: react.dev ("You Might Not Need an Effect", "Rules of Hooks",
+"Preserving and Resetting State"), typescriptlang.org.
 
 ## Effects — only to synchronise with something outside React
 
@@ -86,7 +61,7 @@ components and forms (`ppbp-codeapps-components`), errors (`ppbp-codeapps-errors
 
 ## TypeScript
 
-- `strict` + `noUncheckedIndexedAccess` (`ppbp-codeapps-setup`). No `any` (use
+- `strict` + `noUncheckedIndexedAccess` ([`setup.md`](setup.md)). No `any` (use
   `unknown` + narrowing), no `as` to silence an error, `as never` only in test fixtures.
 - **No non-null assertions (`!`).** Replace them with a guard, an early return, a
   discriminated union, or TanStack `skipToken` for a query whose input may be missing.
@@ -102,11 +77,11 @@ components and forms (`ppbp-codeapps-components`), errors (`ppbp-codeapps-errors
 - Priorities: pure rules and mappers, then data and action hooks, then components
   with logic.
 
-## Anti-patterns (DO NOT DO)
+## Anti-patterns
 
 | Anti-pattern | Correct approach |
 |---|---|
-| **Fetching in `useEffect` + `useState`.** | A TanStack Query hook (`ppbp-codeapps-data`). |
+| **Fetching in `useEffect` + `useState`.** | A TanStack Query hook ([`data.md`](data.md)). |
 | **An effect that "reacts" to a state change to save, toast or navigate.** | Do it in the handler or the mutation callback. |
 | **Copying props / query data into `useState`**, or mirroring `isPending`. | Derive during render; use the library's flag. |
 | **Resetting state with an effect when an id changes.** | `key={id}`. |
@@ -118,13 +93,3 @@ components and forms (`ppbp-codeapps-components`), errors (`ppbp-codeapps-errors
 | **`scope!`, `toDelete!` sprinkled to satisfy the compiler.** | Guards, unions, `skipToken`. |
 | **`memo` / `useCallback` everywhere "for performance".** | Measure, then memoise what the profiler shows. |
 | **Tests that call Dataverse or snapshot whole pages.** | Mock `src/services/`; assert behaviour. |
-
-## Skill boundaries
-
-- Domain orientation and repository layout → `ppbp-codeapps-overview`
-- Layers, folders, where state lives, routing → `ppbp-codeapps-architecture`
-- Data access, TanStack Query, FetchXML, Custom APIs → `ppbp-codeapps-data`
-- Reuse, tables, async states, forms, accessibility in code → `ppbp-codeapps-components`
-- Error model and display → `ppbp-codeapps-errors`
-- tsconfig, ESLint, Prettier, bundle → `ppbp-codeapps-setup`
-- Auditing a whole app → `ppbp-codeapps-review`

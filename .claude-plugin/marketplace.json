@@ -23,7 +23,7 @@
     },
     {
       "name": "ppbp-codeapps",
-      "description": "Power Apps Code Apps best practices: tooling, UI/logic architecture, component reuse and async states, server-side Dataverse data access through TanStack Query, centralised error handling, app review, and UX/UI theming with the shared uxui/ design system.",
+      "description": "Power Apps Code Apps best practices: architecture, state, routing, server-side Dataverse calls, components, errors, theming, tooling and review, plus a hook that protects generated code.",
       "source": "./plugins/ppbp-codeapps",
       "homepage": "https://github.com/tchinnin/powerplatform-bestpractices-skills"
     },

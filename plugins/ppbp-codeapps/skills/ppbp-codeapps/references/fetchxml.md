@@ -20,7 +20,7 @@ data source, alongside the native tables.
 Keep both: **native** generated services for typed CRUD and simple lists, the
 **connector** for FetchXML, `$expand` and actions. Writes stay on the native services.
 
-## 1. Connector wrapper — one module, no React
+## Connector wrapper — one module, no React
 
 ```ts
 // src/services/dataverse-connector.ts
@@ -105,7 +105,7 @@ export async function listWithExpand(entitySetName: string, query: ODataQuery): 
 The connector is untyped. Map every row to a typed UI model in a pure mapper
 (`<feature>.mappers.ts`) right after the call; nothing untyped leaves the service.
 
-## 2. Builders — escape everything, build criteria once
+## Builders — escape everything, build criteria once
 
 ```ts
 // src/lib/fetchxml.ts
@@ -200,7 +200,7 @@ Use paging cookies (`count` + `page` + `paging-cookie`) rather than simple pagin
 (`count` + `page` alone): simple paging re-reads every previous page on the server and
 stops at 50,000 rows. Never combine `top` with paging.
 
-## 3. Service + queries — paging with the cookie, count once per filter set
+## Service + queries — paging with the cookie, count once per filter set
 
 ```ts
 // src/services/orders.service.ts
@@ -285,22 +285,22 @@ export const useOrderCount = (filters: OrderFilters) => useQuery(orderCountOptio
 
 Filters reach a key already normalised (trimmed search, sorted arrays) and committed
 after debounce — the filters store holds only committed values
-(`ppbp-codeapps-architecture` → `references/stores.md`) — so a keystroke never fires a
+([`state.md`](state.md)) — so a keystroke never fires a
 list call and a count call.
 
-## 4. Counting — pick the cheapest exact answer
+## Counting — pick the cheapest exact answer
 
 | Need | Use | Limit |
 |---|---|---|
 | "N results" next to a paged OData list | `count: true` on the **first page** of the native `getAll` (`result.count`) | Capped at 5,000 |
 | Same, FetchXML list | `returntotalrecordcount="true"` on the first page (`@Microsoft.Dynamics.CRM.totalrecordcount`); not combinable with `top` | Capped at 5,000 |
-| Exact count beyond 5,000, or count over joined criteria | `aggregate="true"` + `countcolumn` (§2), its own query keyed on the filters | Aggregate queries are limited to 50,000 rows |
+| Exact count beyond 5,000, or count over joined criteria | `aggregate="true"` + `countcolumn` (see "Builders"), its own query keyed on the filters | Aggregate queries are limited to 50,000 rows |
 | Sums, averages, group by | FetchXML `aggregate` + `groupby` | 50,000 |
-| Anything heavier or reused by several apps | A Custom API (see `custom-api.md`) | — |
+| Anything heavier or reused by several apps | A Custom API (see [`custom-api.md`](custom-api.md)) | — |
 
 Never count by loading rows and reading `.length`.
 
-## 5. One call per page — and when two are unavoidable
+## One call per page — and when two are unavoidable
 
 Aim for one call per page. Compute derived flags in the same FetchXML (a
 `link-entity` with an alias, or an `exists` per flag) instead of a second "flags"
@@ -317,7 +317,7 @@ A second call is justified only when the platform forces it. Example:
 
 Document the reason in `docs/<app-name>/dataverse-calls.md`.
 
-## Wrong / correct
+## Anti-patterns
 
 | Wrong | Correct |
 |---|---|

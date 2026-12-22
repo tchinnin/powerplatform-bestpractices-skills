@@ -9,14 +9,14 @@ business rule that must hold.
 Design (bound vs unbound, parameters, plug-in class, `InvalidPluginExecutionException`)
 is owned by `ppbp-dv-custom-api`. This file covers the decision and the client side.
 
-## 1. When to propose a Custom API
+## When to propose a Custom API
 
 | Signal in the Code App | Why the browser is the wrong place | Custom API |
 |---|---|---|
 | N updates / creates sent from the browser for one user action ("apply to all colours", "close all lines") | Partial failure leaves data half-updated; N round-trips; throttling | **Bound** to the parent record if the scope is one record, else **unbound**; plug-in uses `UpdateMultiple` / `CreateMultiple` in **one transaction** |
 | A business rule checked in a component or hook before writing | Bypassed by any other client; races between users | Bound/unbound action that validates and writes; throws `InvalidPluginExecutionException` with a user-facing message |
 | An aggregate the UI computes from several queries | Many calls, data transferred only to be summed | Unbound function returning the figure (when FetchXML `aggregate` can't express it) |
-| Find-then-create on a natural key | Two users create the duplicate at the same time | Action that upserts on the alternate key server-side (or alternate key + `duplicate` handling, see SKILL.md) |
+| Find-then-create on a natural key | Two users create the duplicate at the same time | Action that upserts on the alternate key server-side (or alternate key + `duplicate` handling, see [`data.md`](data.md)) |
 | Writes that need privileges the user doesn't have | Can't be done safely from the client | Action whose plug-in runs with the required context |
 | Same logic needed by a flow and the app | Duplicated logic drifts | One Custom API, called by both |
 
@@ -25,7 +25,7 @@ by a rule, propose a Custom API.** Present it to the user as a proposal (name,
 bound/unbound, parameters, transaction scope); its creation follows the
 `ppbp-dataverse-plugins` conventions.
 
-## 2. Calling it — two channels
+## Calling it — two channels
 
 | Channel | Use when | Typing |
 |---|---|---|
@@ -40,7 +40,7 @@ Actions"); the connector variant in `samples/DataverseConnector`. Follow the off
 Either way, the call goes through `services/` + `run` (from `services/dataverse-result.ts`)
 and is consumed through `useMutation` (actions) or `useQuery` (functions).
 
-## 3. Native typed service — wrapper and mutation
+## Native typed service — wrapper and mutation
 
 Assume an unbound action `cr123_ApplyFabricToColors` generated as
 `src/generated/services/Cr123_ApplyFabricToColorsService.ts`. The generated method
@@ -86,9 +86,9 @@ export function useApplyFabricToColors() {
 ```
 
 A `business` error thrown by the plug-in reaches the user with its own message
-through the global `MutationCache` channel (`ppbp-codeapps-errors`).
+through the global `MutationCache` channel ([`errors.md`](errors.md)).
 
-## 4. Connector channel — bound and unbound actions
+## Connector channel — bound and unbound actions
 
 ```ts
 // src/services/dataverse-actions.ts
@@ -159,7 +159,7 @@ export const ordersActions = {
 Parameter names (`Reason`, `ClosedLines`) are the Custom API's unique names — the
 public contract fixed at creation (see `ppbp-dv-custom-api`).
 
-## 5. Bounded concurrency — only for independent writes
+## Bounded concurrency — only for independent writes
 
 When writes are genuinely independent (each one is meaningful on its own, a partial
 result is acceptable and the user can retry the failures), the browser may send them
@@ -192,7 +192,7 @@ export async function forEachConcurrent<T>(
 }
 ```
 
-## Wrong / correct
+## Anti-patterns
 
 | Wrong | Correct |
 |---|---|

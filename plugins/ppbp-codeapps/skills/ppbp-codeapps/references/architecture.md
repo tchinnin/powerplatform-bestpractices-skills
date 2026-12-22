@@ -1,4 +1,73 @@
-# Layers: a complete feature, from rule to page
+# Architecture: layers, `src/`, splitting
+
+## The rule: UI renders, logic decides, services fetch
+
+Every file belongs to exactly one layer and imports only downwards.
+
+| # | Layer | Location | Does | Never |
+|---|---|---|---|---|
+| 1 | Generated | `src/generated/` | SDK models and services | Edited by hand |
+| 2 | Services | `src/services/` | Calls Dataverse / connectors through `run`; maps rows; no React | Holds UI state, imports React |
+| 3 | Queries | `components/<feature>/<feature>.queries.ts` | Key factory, `queryOptions`, query and mutation hooks | Contains business rules |
+| 4 | Feature hooks | `use-<feature>-actions.ts`, `use-<x>-form.ts`, `use-<screen>-filters.ts` | Orchestrate mutations, rules, dialogs, store state; return stable callbacks | Render JSX |
+| 4b | Stores | `src/stores/<domain>-store.ts` | Shared client state + its actions + derived selector hooks | Hold server data, call services |
+| 5 | Rules | `components/<feature>/<feature>.rules.ts`, `lib/` | Pure business decisions and formatters, unit-tested | Do I/O or import React |
+| 6 | Components | `components/<feature>/*.tsx`, `components/ui/` | Render props, emit events | Import `services/` or generated values, hold business rules |
+| 7 | Pages | `src/pages/` | Read route params, lay out features | Hold mutations, rules or local data logic |
+
+- **Business rules are never written in JSX or in a page.** A condition such as
+  "a validated sample needs confirmation before archiving" is a function in
+  `<feature>.rules.ts`, called by the actions hook and tested on its own.
+- **Imperative reads** inside an action go through
+  `queryClient.fetchQuery(xxxOptions(...))` in a hook — never a service call in a
+  handler.
+- **Containers stay small.** A list may own its query hook and a filter bar its
+  filters hook (one need each); anything with several mutations or rules moves into a feature hook.
+
+## `src/` organisation
+
+Template folders are marked `*`; the rest is the team convention.
+
+```
+src/
+├── generated/          # * SDK output — never edited, only regenerated
+├── services/           # data access, no React: <entity>.service.ts, dataverse-result.ts, dataverse-connector.ts
+├── lib/                # * pure helpers: utils.ts (cn), errors.ts, odata.ts, fetchxml.ts, format.ts, routes.ts
+├── hooks/              # * cross-feature hooks: use-committed-draft.ts, use-infinite-scroll.ts, use-deep-link.ts
+├── stores/             # Zustand stores, one per domain: ui-store.ts, filters-store.ts, selection-store.ts
+├── components/         # *
+│   ├── ui/             # * generic, no business logic: shadcn primitives + team composites (data-table, async-state…)
+│   └── <feature>/      # one folder per feature: .queries.ts, .rules.ts, .mappers.ts, use-*.ts, *.tsx
+├── pages/              # * one page per route; layout only
+│   ├── _layout.tsx     # * shell rendering <Outlet />
+│   └── not-found.tsx   # *
+├── providers/          # * query-client.ts, query-provider.tsx, theme, toaster, tooltip
+├── types/              # shared types
+├── router.tsx          # * routes + basename normalisation (keep as is)
+├── App.tsx             # * providers + RouterProvider
+└── main.tsx            # *
+```
+
+- **By feature**, not by technical type (`components/forms/`) nor by page.
+- **A feature never imports another feature's internals.** Shared code is promoted
+  to `components/ui/`, `hooks/` or `lib/` (promotion rule in [`components.md`](components.md)).
+- File names in kebab-case, exported components in PascalCase, `@/…` alias imports,
+  no `index.ts` barrels.
+- Generated models are the type source of truth (`import type`); a different UI
+  shape is produced by a pure mapper.
+
+## Split thresholds
+
+Split when any of these is reached — before adding the next feature to the file:
+
+| Signal | Split into |
+|---|---|
+| A page or component with more than 2 mutations, or business conditions | `use<Feature>Actions` hook + presentational component |
+| More than 3 `useState` in one component, or several modes (edit / select / create) | `use<X>Form` / `useReducer`, and one component per mode |
+| A file over ~200 lines, or more than one exported component | One component per file |
+| The same logic in two features (formatter, observer, label) | `lib/` or `hooks/` |
+
+## A complete feature, from rule to page
 
 One feature (`samples`) shown through every layer. Each file has a single job: the
 rule decides, the hook orchestrates, the component renders, the page lays out.
@@ -6,8 +75,8 @@ rule decides, the hook orchestrates, the component renders, the page lays out.
 ```
 src/components/samples/
 ├── samples.rules.ts          # pure business rules (+ samples.rules.test.ts)
-├── samples.queries.ts        # key factory, queryOptions, query & mutation hooks (ppbp-codeapps-data)
-├── use-sample-filters.ts     # screen filters from the filters store (references/stores.md)
+├── samples.queries.ts        # key factory, queryOptions, query & mutation hooks (data.md)
+├── use-sample-filters.ts     # screen filters from the filters store (state.md)
 ├── use-sample-actions.ts     # orchestration: mutations + rules + dialogs → stable callbacks
 ├── sample-columns.tsx        # column definitions for the shared DataTable
 ├── sample-list.tsx           # presentational: props in, events out
@@ -15,7 +84,7 @@ src/components/samples/
 src/pages/samples.tsx         # layout only
 ```
 
-## 1. Rules — pure, typed, tested
+### Rules — pure, typed, tested
 
 No React, no I/O. Everything a reviewer must be able to read as "the business rule"
 lives here.
@@ -82,16 +151,16 @@ describe("canArchive", () => {
 ```
 
 The rule in the client is UX (disable, confirm, explain). When it must hold for every
-client, Dataverse enforces it too (plug-in or Custom API) — see `ppbp-codeapps-data`.
+client, Dataverse enforces it too (plug-in or Custom API) — see [`custom-api.md`](custom-api.md).
 
-## 2. Screen filters — a store hook per screen
+### Screen filters — a store hook per screen
 
 Filters, search and tabs survive leaving the screen in the filters store, indexed by
 business scope. The screen reads them through `useSampleFilters(scope)` and the filter
 bar edits them through a local draft. Both are in
-[`stores.md`](stores.md) §5–6; the list below consumes `filters` as a query key.
+[`state.md`](state.md); the list below consumes `filters` as a query key.
 
-## 3. Actions hook — orchestration out of the page
+### Actions hook — orchestration out of the page
 
 Mutations, rules, confirmation state and success side effects are gathered in one
 hook that returns stable callbacks. The page no longer knows how an action works.
@@ -150,11 +219,10 @@ export function useSampleActions() {
 }
 ```
 
-(`useUpdateSampleStatus` follows the mutation pattern of `ppbp-codeapps-data` →
-`references/tanstack-query.md` §3: `mutationKey`, `meta.errorMessage`, one cache
+(`useUpdateSampleStatus` follows the mutation pattern of [`data.md`](data.md): `mutationKey`, `meta.errorMessage`, one cache
 strategy. TanStack's `mutate` is stable, so it is a safe dependency.)
 
-## 4. Presentational components — props in, events out
+### Presentational components — props in, events out
 
 No query, no mutation, no service, no rule: they render what they receive and report
 what the user did.
@@ -200,14 +268,14 @@ export function ArchiveSampleDialog({ sampleName, isPending, onConfirm, onCancel
 ```
 
 Small *containers* may own one hook for one need — a filter bar reads the filters
-store (`SampleFiltersBar`, [`stores.md`](stores.md) §6), a list reads its query. They
+store (`SampleFiltersBar`, [`state.md`](state.md)), a list reads its query. They
 still hold no business rule and call no service.
 
 `SampleList` (the shared `DataTable` bound to `useSamples`) is shown in
-`ppbp-codeapps-data` → `references/tanstack-query.md` §7; `SearchInput`,
-`FieldGroup` and `DataTable` in `ppbp-codeapps-components` → `references/data-table.md`.
+[`data.md`](data.md); `SearchInput`,
+`FieldGroup` and `DataTable` in [`components.md`](components.md).
 
-## 5. Page — layout only
+### Page — layout only
 
 ```tsx
 // src/pages/samples.tsx
@@ -258,10 +326,10 @@ export function sampleDetailPath(id: string): string {
 }
 ```
 
-## 6. Enforcing the boundaries with ESLint
+## Enforce the layers in lint
 
 Add to the template's flat config (`eslint.config.js`, which already uses
-typescript-eslint). The rules turn the layer table of SKILL.md into build errors;
+typescript-eslint). The rules turn the layer table above into build errors;
 `allowTypeImports` keeps `import type` of generated row types legal in rendering code.
 
 ```js
@@ -341,16 +409,18 @@ export default [
 ```
 
 "`ui/` never imports a feature" and "a feature never imports another feature's
-internals" are checked in review (`ppbp-codeapps-review`): feature folder names are
+internals" are checked in review ([`review.md`](review.md)): feature folder names are
 app-specific.
 
-## Wrong / correct
+## Anti-patterns
 
-| Wrong | Correct |
+| Anti-pattern | Correct approach |
 |---|---|
-| Page with 10 mutations, 5 `useState`, confirmation logic and toasts | `use<Feature>Actions` returns callbacks; page lays out |
-| `if (rec === "Test" && !checked) setOpen(true)` inside a page | `samples.rules.ts` decision + actions hook |
-| `const [search, setSearch] = useState("")` for a list filter, or `?q=` search params | `use<Screen>Filters(scope)` over the filters store |
-| `fabricColorsService.listX(...)` called in a page handler | `queryClient.fetchQuery(xOptions(...))` inside an actions hook |
+| **A page holding mutations, confirmation state, rules and toasts** (200+ lines). | `use<Feature>Actions` returning stable callbacks; the page lays out. |
+| **A business rule coded in a page or JSX condition.** | `<feature>.rules.ts`, pure and unit-tested, called by a hook. |
+| **A component or handler calling a service** (`xxxService.list()` in `onClick`). | Query hook, or `fetchQuery(xxxOptions(...))` inside a feature hook. |
+| **A dialog with many `useState`, several modes and hand-written validation.** | `use<X>Form` (React Hook Form + Zod), one component per mode. |
+| **Several components in one 300+ line file.** | One component per file. |
+| **A feature importing another feature's files**, or a shared piece left inside one feature. | Promote it to `components/ui/`, `hooks/` or `lib/`. |
+| **Folders by technical type** (`components/forms/`, `components/modals/`). | One folder per feature. |
 | Feature component importing `@radix-ui/react-dropdown-menu` | `@/components/ui/dropdown-menu` |
-| `components/ui/hint.tsx` living in `components/<feature>/` while used by three features | Promoted to `components/ui/` |
