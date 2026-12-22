@@ -14,9 +14,9 @@ commands are here.
    Keep it consistent with the solution publisher and the project code. For example,
    publisher *Contoso Sales* with project code `crm` gives `Contoso.Sales.Crm`.
    Early-bound classes go in `<RootNamespace>.Models`.
-2. **Package or assembly?** Prefer a **plug-in package** for a new project: it carries
-   dependent assemblies and needs no signing. Keep assembly registration for existing
-   projects.
+2. **Deploy a new project as a plug-in package, not as an assembly.** A package carries
+   dependent assemblies and needs no signing. Keep assembly registration for projects that
+   already use it.
    - For a package, pass `--skip-signing`. If one assembly is signed, every assembly it
      depends on must be signed too.
    - Keep the generated strong-name key (`.snk`) only for a project registered as an
@@ -110,6 +110,7 @@ Next: [`registration.md`](registration.md).
 | Inventing the root namespace, or using the folder name as is. | Ask the user; recommend `Company.Team.Project`, consistent with the publisher and the project code. |
 | Keeping `net462`, or targeting `net8.0` for a plug-in. | `net48` for every plug-in project. |
 | Removing `PrivateAssets="All"` from the SDK reference. | Keep it: the sandbox provides the SDK. |
+| Registering a new project's `.dll` as a plug-in assembly. | Register the `.nupkg` as a plug-in package. |
 | Signing the assemblies of a plug-in package without a reason — every dependency must then be signed. | `--skip-signing` for packages; sign only projects registered as assemblies. |
 | Editing a generated class — lost at the next generation, diverges from the live schema. | Run `pac modelbuilder build` again. |
 | Skipping `dotnet clean` before a release build — the package is not regenerated. | `dotnet clean && dotnet build -c Release`. |
