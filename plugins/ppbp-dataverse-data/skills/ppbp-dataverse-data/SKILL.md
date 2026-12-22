@@ -31,7 +31,7 @@ metadata:
 
 A project may change these choices.
 
-- **Data as code or scripts, not both:** if the project manages its data with a data-as-code tool, make every data change there and write no data script. The script guidance below applies only without such a tool.
+- **One way to manage data per project, never two:** scripts, as described below, or a data-as-code tool if the project uses one. With such a tool, make every data change there and write no data script.
 - **Project:** Git repository; each environment described in one place, for example root `.env.<stage>` files, without secrets; scripts take the stage as input and read the URL there.
 - **Order:** Choices, then reference tables, then parents, then children.
 - **Failures:** continue after a failed record and report everything at the end.
