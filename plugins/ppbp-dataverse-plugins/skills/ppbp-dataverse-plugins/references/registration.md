@@ -42,7 +42,14 @@ removes both, the import fails on that dependency and the next delivery is block
 1. **Release 1: remove the steps.** Keep the plug-in classes in the assembly. Import it as a
    solution **upgrade** in every downstream environment (a plain update removes nothing) and
    check that the steps are gone.
-2. **Release 2, later: remove the plug-ins**, once release 1 is installed everywhere.
+2. **Release 2, later: remove the plug-ins**, once release 1 is installed everywhere. Try it
+   first on a managed environment that isn't production.
+
+**If release 2 fails, keep the unused class in the assembly.** Without a step, it never runs.
+[Microsoft's documentation](https://learn.microsoft.com/power-platform/alm/plugin-component)
+says that a solution upgrade can't delete a single plug-in from an assembly: the whole
+assembly has to be replaced by one with a new major version, and its remaining steps moved
+to it. Do that only if the class really has to go.
 
 Plan both releases with the user before removing anything in dev. An environment that skips
 release 1 hits the same failure.
