@@ -21,7 +21,7 @@ Each plugin holds one skill of the same name.
 | `ppbp-alm` | Solutions and deployment: names, versions, layers, source control, dependencies, approvals |
 | `ppbp-generativepages` | Generative Pages in model-driven apps: page scope, Fluent v9 branding, mockups |
 
-`ppbp-codeapps` and `ppbp-dataverse-plugins` also contain a hook that blocks manual edits to generated code (`src/generated/` in a Code App, early-bound C# classes) and says how to regenerate it. It needs Node.js on the `PATH`. It works in Claude Code and in GitHub Copilot CLI; it has not been tested in VS Code.
+`ppbp-codeapps` and `ppbp-dataverse-plugins` also contain a hook that blocks manual edits to generated code (`src/generated/` in a Code App, early-bound C# classes) and says how to regenerate it. It needs [Node.js](https://nodejs.org/) in its LTS version, on the `PATH`; without Node, the protection is off. It works in Claude Code and in GitHub Copilot CLI; it has not been tested in VS Code.
 
 ## Installation
 
