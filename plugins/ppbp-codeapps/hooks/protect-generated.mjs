@@ -11,7 +11,7 @@ const REASON = [
   "and the code no longer matches the real Dataverse schema or connector.",
   "Regenerate it instead: refresh the data source with the official procedure",
   "(the code-apps-preview add-* skills, such as add-dataverse, or the Power Apps CLI),",
-  "or put your code in src/services/ or a mapper that wraps the generated service.",
+  "or put your code in a service or a mapper that wraps the generated service.",
 ].join(" ");
 
 const IGNORE_CASE = process.platform === "win32" || process.platform === "darwin";

@@ -15,8 +15,8 @@ writing Dataverse code.
 
 ## Rule 0 — every call: service wrapper + TanStack Query
 
-- Every Dataverse or connector call lives in `src/services/` (no React) and goes
-  through `run` / `runPage` / `runOrNull` ([`errors.md`](errors.md)).
+- Every Dataverse or connector call lives in a service file, `<feature>.service.ts`
+  or `shared/dataverse/` (no React), and goes through `run` / `runPage` / `runOrNull` ([`errors.md`](errors.md)).
 - Every read is a `useQuery` / `useInfiniteQuery`; every write is a `useMutation`.
   No exception: no service call from a component, a handler or an effect, and no
   write queue built with refs and state outside `useMutation`.
@@ -52,8 +52,8 @@ bound/unbound, parameters, transaction) instead of orchestrating it in the brows
   "initial" and "typed" values plus a `fetchQuery` on top.
 - **Lookups, not N+1.** Resolve related data with `$expand` / `link-entity` or one
   `In(...)` query for a page's ids, never one call per row.
-- **Query helpers are shared:** `lib/odata.ts` (`odataString`, `eq`, `inFilter`,
-  `and`) and `lib/fetchxml.ts` (`xmlEscape`, `likeContains`, `condition`, …) — never
+- **Query helpers are shared:** `shared/lib/odata.ts` (`odataString`, `eq`, `inFilter`,
+  `and`) and `shared/lib/fetchxml.ts` (`xmlEscape`, `likeContains`, `condition`, …) — never
   rebuilt per service. Payloads are typed against the generated model (no `as never`).
 
 ## TanStack Query conventions
@@ -77,7 +77,7 @@ bound/unbound, parameters, transaction) instead of orchestrating it in the brows
 - **Atomic multi-row change → Custom API** (plug-in using `UpdateMultiple` /
   `CreateMultiple` in one transaction). N PATCHes from the browser, even with a
   concurrency limit, leave data half-updated when one fails.
-- **Bounded concurrency** (`lib/concurrency.ts`) is acceptable only for independent
+- **Bounded concurrency** (`shared/lib/concurrency.ts`) is acceptable only for independent
   writes where partial success is fine and failures can be retried.
 - **No find-then-create.** Uniqueness is enforced by an **alternate key**; create and
   handle the `duplicate` error kind, or upsert server-side in a Custom API.
@@ -124,7 +124,7 @@ disables a query. Confusing them breaks paging or silently disables fetching.
 ## The full pattern in code
 
 Full pattern for server state in a Code App:
-generated service → `src/services/` wrapper → feature `.queries.ts` → hooks → component.
+generated service → `<feature>.service.ts` wrapper → feature `.queries.ts` → hooks → component.
 
 The example uses a hypothetical Dataverse table `cr123_sample` whose generated files
 are `src/generated/services/Cr123_samplesService.ts` and
@@ -140,11 +140,11 @@ The result helpers (`run`, `runPage`, `runOrNull`, `Page`) and the `QueryClient`
 ### Service wrapper — no React, bounded, filtered on the server
 
 ```ts
-// src/services/samples.service.ts
+// src/features/samples/samples.service.ts
 import { Cr123_samplesService } from "@/generated/services/Cr123_samplesService";
 import type { Cr123_samples } from "@/generated/models/Cr123_samplesModel";
-import { and, eq, odataString } from "@/lib/odata";
-import { run, runOrNull, runPage, type Page } from "./dataverse-result";
+import { and, eq, odataString } from "@/shared/lib/odata";
+import { run, runOrNull, runPage, type Page } from "@/shared/dataverse/dataverse-result";
 
 export type SampleFilters = { search: string; status: number | null };
 export type SampleInput = { name: string; code: string };
@@ -218,7 +218,7 @@ The payloads are typed against the generated model: no `as never`, no
 ### Query-string helpers — one module, escaping included
 
 ```ts
-// src/lib/odata.ts
+// src/shared/lib/odata.ts
 type Primitive = string | number | boolean;
 
 export function odataString(value: string): string {
@@ -248,7 +248,7 @@ export function and(...parts: (string | undefined)[]): string {
 ### Feature queries — key factory, `queryOptions`, hooks
 
 ```ts
-// src/components/samples/samples.queries.ts
+// src/features/samples/samples.queries.ts
 import {
   infiniteQueryOptions,
   keepPreviousData,
@@ -261,8 +261,8 @@ import {
   type InfiniteData,
 } from "@tanstack/react-query";
 import type { Cr123_samples } from "@/generated/models/Cr123_samplesModel";
-import type { Page } from "@/services/dataverse-result";
-import { samplesService, type SampleFilters, type SampleInput } from "@/services/samples.service";
+import type { Page } from "@/shared/dataverse/dataverse-result";
+import { samplesService, type SampleFilters, type SampleInput } from "./samples.service";
 
 export const sampleKeys = {
   all: ["samples"] as const,
@@ -386,10 +386,10 @@ export function useSampleExists() {
 ```
 
 ```ts
-// src/components/jobs/jobs.queries.ts
+// src/features/jobs/jobs.queries.ts
 // Polling a long-running job: the key comes from the factory, the interval stops itself.
 import { queryOptions, skipToken } from "@tanstack/react-query";
-import { jobsService } from "@/services/jobs.service"; // getStatus(jobId): Promise<{ done: boolean }>
+import { jobsService } from "./jobs.service"; // getStatus(jobId): Promise<{ done: boolean }>
 
 export const jobKeys = {
   all: ["jobs"] as const,
@@ -413,7 +413,7 @@ export const jobStatusOptions = (jobId: string | undefined) =>
 | Lists the user filters and edits | 30 s | Short enough to see colleagues' changes on return |
 | Detail of a record being edited | 30 s – 5 min | Writes patch it directly |
 | Status of a running job (polling) | `0` + `refetchInterval` | Must be fresh by design |
-| Default (from `providers/query-client.ts`) | 5 min | Anything not listed above |
+| Default (from `app/providers/query-client.ts`) | 5 min | Anything not listed above |
 
 Never set `Infinity` on data other users change. Never leave a polled or
 frequently changing query on the default.
@@ -425,7 +425,7 @@ the other. Once a list is no longer displayed (route left, filter changed), trim
 to its first page:
 
 ```ts
-// src/lib/first-page-only.ts
+// src/shared/lib/first-page-only.ts
 import type { InfiniteData, Query, QueryClient } from "@tanstack/react-query";
 
 function trim(query: Query) {
@@ -444,10 +444,10 @@ export function keepFirstPageOnlyWhenInactive(queryClient: QueryClient): () => v
 ```
 
 ```tsx
-// src/providers/query-provider.tsx
+// src/app/providers/query-provider.tsx
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { keepFirstPageOnlyWhenInactive } from "@/lib/first-page-only";
+import { keepFirstPageOnlyWhenInactive } from "@/shared/lib/first-page-only";
 import { queryClient } from "./query-client";
 
 const ReactQueryDevtools = import.meta.env.DEV
@@ -474,10 +474,10 @@ now, use `invalidateQueries({ queryKey, refetchType: "none" })`.
 ### Component usage
 
 ```tsx
-// src/components/samples/sample-list.tsx
+// src/features/samples/sample-list.tsx
 import { useMemo } from "react";
 import type { Cr123_samples } from "@/generated/models/Cr123_samplesModel";
-import { DataTable } from "@/components/ui/data-table";
+import { DataTable } from "@/shared/ui/data-table";
 import { useSampleFilters } from "./use-sample-filters";
 import { useSamples } from "./samples.queries";
 import { sampleColumns } from "./sample-columns";
@@ -516,7 +516,7 @@ export function SampleList({ scope, onOpen, onArchive }: Props) {
 ### Mutation side effects in the caller
 
 ```tsx
-// src/components/samples/rename-sample-dialog.tsx (excerpt)
+// src/features/samples/rename-sample-dialog.tsx (excerpt)
 const updateSample = useUpdateSample();
 
 function handleSubmit(name: string) {
@@ -543,16 +543,16 @@ return (
 ### Preloading from the router
 
 ```tsx
-// src/router.tsx (excerpt — keep the template's basename block above it)
+// src/app/router.tsx (excerpt — keep the template's basename block above it)
 import type { RouteObject } from "react-router-dom";
-import { queryClient } from "@/providers/query-client";
-import { sampleDetailOptions } from "@/components/samples/samples.queries";
+import { queryClient } from "@/app/providers/query-client";
+import { sampleDetailOptions } from "@/features/samples/samples.queries";
 
 export const sampleRoutes: RouteObject[] = [
   {
     path: "samples/:id",
     loader: ({ params }) => queryClient.ensureQueryData(sampleDetailOptions(params.id)),
-    lazy: async () => ({ Component: (await import("@/pages/sample-detail")).default }),
+    lazy: async () => ({ Component: (await import("@/app/pages/sample-detail")).default }),
   },
 ];
 ```
@@ -561,19 +561,19 @@ The page reads with `useSample(id)`; the loader only warms the cache.
 
 ### Testing Query hooks
 
-Fresh `QueryClient` per test, `retry: false`, the `src/services/` layer mocked — the
+Fresh `QueryClient` per test, `retry: false`, the service files mocked — the
 SDK cannot run outside the Power Apps host.
 
 ```tsx
-// src/components/samples/samples.queries.test.tsx
+// src/features/samples/samples.queries.test.tsx
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useSample } from "./samples.queries";
-import { samplesService } from "@/services/samples.service";
+import { samplesService } from "./samples.service";
 
-vi.mock("@/services/samples.service", () => ({
+vi.mock("./samples.service", () => ({
   samplesService: { get: vi.fn() },
 }));
 
@@ -616,12 +616,12 @@ describe("useSample", () => {
 | **`setQueryData` followed by `invalidateQueries`.** | One strategy per mutation. |
 | **`mutateAsync` + `try/catch`, `submitting` state, writes outside `useMutation`.** | `mutate` with callbacks, `isPending`, `mutationKey`. |
 | **`staleTime: Infinity` on data other users edit**, or the default left on polled data. | `staleTime` from the cache policy table. |
-| **OData `In(...)`, escaping or mapping helpers redefined per service**; `as never` payloads. | `lib/odata.ts`, `lib/fetchxml.ts`, typed payloads. |
+| **OData `In(...)`, escaping or mapping helpers redefined per service**; `as never` payloads. | `shared/lib/odata.ts`, `shared/lib/fetchxml.ts`, typed payloads. |
 | **Hand-editing `src/generated/`** or importing from `.power/`. | Regenerate via the official `add-*` skills. |
 | **A new call without updating `docs/<app-name>/dataverse-calls.md`.** | Update the call map in the same change. |
 | `getAll({ top: 50, skipToken })` to page | `getAll({ maxPageSize: 50, skipToken })`; `top` only for bounded lists |
 | `onSuccess: () => refetch()` | `invalidateQueries` on the factory key (promise returned) |
 | `isLoading` to show a skeleton | `isPending` (no data yet) |
-| `new QueryClient()` inside a component | Module-level client in `providers/query-client.ts` |
+| `new QueryClient()` inside a component | Module-level client in `app/providers/query-client.ts` |
 | `const [rows, setRows] = useState(query.data)` | Use `query.data` directly, or `select` |
 | `getNextPageParam: () => skipToken` (TanStack import) | `getNextPageParam: (last) => last.skipToken` (SDK value) |

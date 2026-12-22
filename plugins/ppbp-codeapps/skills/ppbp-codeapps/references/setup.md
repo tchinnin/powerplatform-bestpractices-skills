@@ -45,7 +45,7 @@ baseline right after scaffolding; the complete files are below.
 | ESLint — layers | `@typescript-eslint/no-restricted-imports` per folder | Enforces UI ⇄ logic isolation ([`architecture.md`](architecture.md)) |
 | ESLint — misc | `ecmaVersion: "latest"`, `no-non-null-assertion`, `no-console` (except the logging sink) | Modern syntax; no `!`; one logging path |
 | Formatting | Prettier + `prettier-plugin-tailwindcss` + `eslint-config-prettier` | Consistent style and class order; never discussed in review |
-| Tests | Vitest + React Testing Library + jsdom | Behaviour tests with `src/services/` mocked |
+| Tests | Vitest + React Testing Library + jsdom | Behaviour tests with the service files mocked |
 | Devtools | `@tanstack/react-query-devtools`, lazy, development only | Inspect cache and keys without shipping it |
 | Libraries | `react-error-boundary`, `react-hook-form` + `zod` | Zone boundaries and forms ([`errors.md`](errors.md), [`components.md`](components.md)) |
 
@@ -144,7 +144,7 @@ export default defineConfig([
   },
   {
     // The single logging sink (errors.md) is the only console user.
-    files: ["src/lib/report-error.ts"],
+    files: ["src/shared/lib/report-error.ts"],
     rules: { "no-console": "off" },
   },
   ...layerRules,
@@ -259,14 +259,14 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: "jsdom",
-      setupFiles: ["./src/test/setup.ts"],
+      setupFiles: ["./src/app/test-setup.ts"],
     },
   }),
 );
 ```
 
 ```ts
-// src/test/setup.ts
+// src/app/test-setup.ts
 import "@testing-library/jest-dom/vitest";
 ```
 

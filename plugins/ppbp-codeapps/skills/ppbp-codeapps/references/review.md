@@ -35,8 +35,8 @@ suggestion to add the rule to the right reference.
 1. **Scope.** Resolve the app (the folder with `power.config.json`, or the path or PR given). If
    several apps exist and none is named, ask. Announce:
    *"Reviewing <app-name>: N features, M services, K query modules."*
-2. **Map the layers.** List `src/services/`, `src/components/*/`, `src/pages/`,
-   `src/hooks/`, `src/lib/`, `src/providers/`. Read the providers (`QueryClient`
+2. **Map the layers.** List `src/app/`, `src/features/*/` and `src/shared/`, or the app's own folders if it
+   keeps an older structure: that alone is not a finding. Read the providers (`QueryClient`
    config), the result / error modules and every service first — P1 findings live there.
 3. **Inventory the Dataverse calls.** For each service function: table, channel
    (native, FetchXML, Custom API), bound, columns, calls per user action. Compare with
@@ -78,10 +78,10 @@ Useful sweeps are given in `code` — run them from the app's folder.
 ### Errors ([`errors.md`](errors.md))
 
 - [ ] No service swallows errors: no `catch { return null }` / `catch { return [] }`; `null` only via `runOrNull` for `notFound`.
-      `grep -rn "catch" src/services`
-- [ ] One `services/dataverse-result.ts`; no `toError` / `unwrap` / `call` / `check` redefined per service.
-      `grep -rn "function \(toError\|unwrap\|call\|check\)" src/services`
-- [ ] Errors classified by Dataverse code / HTTP status in `lib/errors.ts`, never by regex on message words.
+      `grep -rn "catch" src --include=*.service.ts --include=dataverse-*.ts`
+- [ ] One `shared/dataverse/dataverse-result.ts`; no `toError` / `unwrap` / `call` / `check` redefined per service.
+      `grep -rn "function \(toError\|unwrap\|call\|check\)" src --include=*.service.ts`
+- [ ] Errors classified by Dataverse code / HTTP status in `shared/lib/errors.ts`, never by regex on message words.
       `grep -rn "test(.*message\|/duplicate\|/already\|in progress" src`
 - [ ] `MutationCache` / `QueryCache` `onError` configured; no `toast.error` inside mutation hooks or components.
       `grep -rn "toast.error" src --include=*.ts --include=*.tsx`
@@ -89,14 +89,14 @@ Useful sweeps are given in `code` — run them from the app's folder.
 ### Data ([`data.md`](data.md))
 
 - [ ] No `queryFn` / service loops over pages (`while (skipToken)`, `do … while`, recursive paging).
-      `grep -rn "skipToken\|while (" src/services src/components`
+      `grep -rn "skipToken\|while (" src --include=*.ts --include=*.tsx --exclude-dir=generated`
 - [ ] Every `getAll` / `listRecords` / FetchXML is bounded (`maxPageSize` paging or `top` + order); no "load up to 5000".
 - [ ] No filtering, sorting, counting or aggregating of server data in the browser (`.filter(` / `.reduce(` / `.length` on full loads).
 - [ ] No N+1 (a call per row, per lookup, per child).
 - [ ] No set of writes for one user action sent from the browser when it must be atomic → Custom API proposed.
       `grep -rn "Promise.all\|forEachConcurrent" src`
 - [ ] No find-then-create on a natural key (alternate key + `duplicate` handling, or server-side upsert).
-- [ ] FetchXML / OData values escaped through `lib/fetchxml.ts` / `lib/odata.ts`.
+- [ ] FetchXML / OData values escaped through `shared/lib/fetchxml.ts` / `shared/lib/odata.ts`.
 - [ ] `docs/<app-name>/dataverse-calls.md` exists and matches the services and query keys.
 - [ ] Nothing edited under `src/generated/`; no import from `.power/`.
 
@@ -119,30 +119,31 @@ Useful sweeps are given in `code` — run them from the app's folder.
 ### Architecture and state ([`architecture.md`](architecture.md), [`state.md`](state.md))
 
 - [ ] No component / page / handler calls a service or a generated service.
-      `grep -rln "@/services/\|generated/services" src/components src/pages --include=*.tsx`
+      `grep -rnE "@/services/|\.service\"|generated/services" src --include=*.tsx --exclude-dir=generated`
 - [ ] No business rule inside a page or JSX; rules in `<feature>.rules.ts`, tested.
 - [ ] Pages: layout only — no more than 2 mutations, no confirmation logic → `use<Feature>Actions`.
 - [ ] State placed by the decision tree: server data in Query, screen / record identity in route params, forms in React Hook Form, local state local, shared or cross-screen client state in a Zustand store, injected values in Context.
 - [ ] Screen filters, tabs and search in the filters store indexed by business scope — not `useState`, not search params.
       `grep -rn "useSearchParams" src`
 - [ ] No server data in a store (`set({ rows`, `set({ data`); stores hold ids and filters only.
-      `grep -rn "set(" src/stores`
-- [ ] Stores: one per domain in `src/stores/`; read through exported hooks; one primitive per selector or `useShallow`; no whole-store destructuring; immutable updates (new `Set`).
+      `grep -rn "set(" src --include=*-store.ts`
+- [ ] Stores: one per domain, in its feature or in `shared/stores/`; read through exported hooks; one primitive per selector or `useShallow`; no whole-store destructuring; immutable updates (new `Set`).
       `grep -rn "Store()" src --include=*.tsx`
 - [ ] Keystrokes kept local, only committed values in stores; changing filters clears the scope's selection.
 - [ ] `persist`: namespaced key, `version` + `migrate`, `partialize`; selection not persisted.
 - [ ] No second state library (Redux, Jotai, Valtio, MobX, Context store).
-- [ ] Feature folders don't import each other's internals; shared pieces promoted.
+- [ ] Imports go `app` → `features` → `shared`; features don't import each other; shared pieces promoted.
+      `grep -rn "@/features/\|@/app/" src/features src/shared`
 
 ### Components ([`components.md`](components.md))
 
 - [ ] Every list / grid is a `DataTable`; every other async block an `AsyncState`.
 - [ ] Each async view handles loading, error (with Retry), empty **and** no-results (with Clear filters).
 - [ ] No raw `error.message` displayed.
-      `grep -rn "error.message\|error?.message" src/components src/pages`
+      `grep -rn "error.message\|error?.message" src --include=*.tsx`
 - [ ] No duplicated UI piece (search input, label + control, dialog classes, infinite-scroll observer, formatter).
-- [ ] No `@radix-ui/*` import outside `components/ui/`.
-      `grep -rln "@radix-ui" src/components src/pages | grep -v components/ui`
+- [ ] No `@radix-ui/*` import outside `shared/ui/`.
+      `grep -rln "@radix-ui" src | grep -v "/ui/"`
 - [ ] Providers mounted once (no `TooltipProvider` per instance).
 - [ ] Forms with RHF + Zod in a `use<X>Form`; one component per mode; server errors mapped to fields.
 - [ ] Accessibility: no clickable `div` / `span` / `tr`, every pointer action has a keyboard path, composite widgets from Radix / cmdk, icon buttons labelled.
@@ -170,7 +171,7 @@ Useful sweeps are given in `code` — run them from the app's folder.
 ### Code quality
 
 - [ ] One component per file; no file over ~200 lines with several components.
-- [ ] Shared formatters in `lib/format.ts`; no raw `<button>` for a link-style action.
+- [ ] Shared formatters in `shared/lib/format.ts`; no raw `<button>` for a link-style action.
 - [ ] Unusual choices documented in a comment (e.g. a download implemented as a mutation).
 - [ ] No `console.*` outside the logging sink.
 
@@ -192,7 +193,7 @@ Call map: docs/<app-name>/dataverse-calls.md — <present / missing / out of dat
 
 | # | Category | Finding | Recommendation |
 |---|---|---|---|
-| 1 | Errors | `samplesService.get` (`services/samples.service.ts` l.40-48) catches every error and returns `null`: a network or privilege failure shows "sample not found". | Use `runOrNull` — `null` only for `notFound`; let every other error propagate. (`errors.md`) |
+| 1 | Errors | `samplesService.get` (`features/samples/samples.service.ts` l.40-48) catches every error and returns `null`: a network or privilege failure shows "sample not found". | Use `runOrNull` — `null` only for `notFound`; let every other error propagate. (`errors.md`) |
 | 2 | Dataverse data | `ordersService.listAll` loops on `skipToken` (up to 30 × 500 rows) to compute the dashboard totals in the browser. | FetchXML `aggregate` with `groupby` (one call), or an unbound Custom API if the logic exceeds FetchXML. (`data.md`) |
 
 ## 🟠 P2 — important improvements

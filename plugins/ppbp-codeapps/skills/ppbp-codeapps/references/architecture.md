@@ -6,14 +6,14 @@ Every file belongs to exactly one layer and imports only downwards.
 
 | # | Layer | Location | Does | Never |
 |---|---|---|---|---|
-| 1 | Generated | `src/generated/` | SDK models and services | Edited by hand |
-| 2 | Services | `src/services/` | Calls Dataverse / connectors through `run`; maps rows; no React | Holds UI state, imports React |
-| 3 | Queries | `components/<feature>/<feature>.queries.ts` | Key factory, `queryOptions`, query and mutation hooks | Contains business rules |
-| 4 | Feature hooks | `use-<feature>-actions.ts`, `use-<x>-form.ts`, `use-<screen>-filters.ts` | Orchestrate mutations, rules, dialogs, store state; return stable callbacks | Render JSX |
-| 4b | Stores | `src/stores/<domain>-store.ts` | Shared client state + its actions + derived selector hooks | Hold server data, call services |
-| 5 | Rules | `components/<feature>/<feature>.rules.ts`, `lib/` | Pure business decisions and formatters, unit-tested | Do I/O or import React |
-| 6 | Components | `components/<feature>/*.tsx`, `components/ui/` | Render props, emit events | Import `services/` or generated values, hold business rules |
-| 7 | Pages | `src/pages/` | Read route params, lay out features | Hold mutations, rules or local data logic |
+| 1 | Generated | `generated/` | SDK models and services | Edited by hand |
+| 2 | Services | `features/<feature>/<feature>.service.ts`, `shared/dataverse/` | Calls Dataverse / connectors through `run`; maps rows; no React | Holds UI state, imports React |
+| 3 | Queries | `features/<feature>/<feature>.queries.ts` | Key factory, `queryOptions`, query and mutation hooks | Contains business rules |
+| 4 | Feature hooks | `features/<feature>/`: `use-<feature>-actions.ts`, `use-<x>-form.ts`, `use-<screen>-filters.ts` | Orchestrate mutations, rules, dialogs, store state; return stable callbacks | Render JSX |
+| 4b | Stores | `features/<feature>/*-store.ts`, `shared/stores/` | Shared client state + its actions + derived selector hooks | Hold server data, call services |
+| 5 | Rules | `features/<feature>/<feature>.rules.ts`, `shared/lib/` | Pure business decisions and formatters, unit-tested | Do I/O or import React |
+| 6 | Components | `features/<feature>/*.tsx`, `shared/ui/` | Render props, emit events | Import a service or generated values, hold business rules |
+| 7 | Pages | `app/pages/` | Read route params, lay out features | Hold mutations, rules or local data logic |
 
 - **Business rules are never written in JSX or in a page.** A condition such as
   "a validated sample needs confirmation before archiving" is a function in
@@ -26,33 +26,44 @@ Every file belongs to exactly one layer and imports only downwards.
 
 ## `src/` organisation
 
-Template folders are marked `*`; the rest is the team convention.
+Four folders. What changes together lives together: a feature keeps its components,
+hooks, queries, service and rules in one place.
 
 ```
 src/
-├── generated/          # * SDK output — never edited, only regenerated
-├── services/           # data access, no React: <entity>.service.ts, dataverse-result.ts, dataverse-connector.ts
-├── lib/                # * pure helpers: utils.ts (cn), errors.ts, odata.ts, fetchxml.ts, format.ts, routes.ts
-├── hooks/              # * cross-feature hooks: use-committed-draft.ts, use-infinite-scroll.ts, use-deep-link.ts
-├── stores/             # Zustand stores, one per domain: ui-store.ts, filters-store.ts, selection-store.ts
-├── components/         # *
-│   ├── ui/             # * generic, no business logic: shadcn primitives + team composites (data-table, async-state…)
-│   └── <feature>/      # one folder per feature: .queries.ts, .rules.ts, .mappers.ts, use-*.ts, *.tsx
-├── pages/              # * one page per route; layout only
-│   ├── _layout.tsx     # * shell rendering <Outlet />
-│   └── not-found.tsx   # *
-├── providers/          # * query-client.ts, query-provider.tsx, theme, toaster, tooltip
-├── types/              # shared types
-├── router.tsx          # * routes + basename normalisation (keep as is)
-├── App.tsx             # * providers + RouterProvider
-└── main.tsx            # *
+├── app/                    # start-up and assembly
+│   ├── App.tsx             # providers + RouterProvider
+│   ├── router.tsx          # routes + the template's basename block (keep as is)
+│   ├── providers/          # query-client.ts, query-provider.tsx, theme, toaster, tooltip
+│   └── pages/              # one page per route, plus _layout.tsx and not-found.tsx
+├── features/
+│   └── <feature>/          # .service.ts, .queries.ts, .rules.ts, .mappers.ts, use-*.ts, *-store.ts, *.tsx
+├── shared/                 # used by several features, knows none of them
+│   ├── ui/                 # shadcn primitives + team composites (data-table, async-state…)
+│   ├── dataverse/          # dataverse-result.ts, dataverse-connector.ts, dataverse-actions.ts
+│   ├── hooks/              # use-committed-draft.ts, use-infinite-scroll.ts
+│   ├── stores/             # ui-store.ts, selection-store.ts
+│   ├── theme/              # design tokens
+│   └── lib/                # utils.ts (cn), errors.ts, odata.ts, fetchxml.ts, format.ts, routes.ts
+├── generated/              # SDK output — never edited, only regenerated
+└── main.tsx                # entry point referenced by index.html
 ```
 
-- **By feature**, not by technical type (`components/forms/`) nor by page.
-- **A feature never imports another feature's internals.** Shared code is promoted
-  to `components/ui/`, `hooks/` or `lib/` (promotion rule in [`components.md`](components.md)).
+- **Imports go one way: `app` → `features` → `shared`.** A page assembles several
+  features, so they never depend on each other. **A feature never imports another
+  feature**: shared code is promoted to `shared/` (promotion rule in
+  [`components.md`](components.md)).
+- **`features/` or `shared/`? Ask whether the code knows the business.** `StatusBadge`
+  with a label and a colour goes in `shared/ui/`; `SampleStatusBadge`, which knows the
+  statuses of a sample, goes in `features/samples/`.
+- Create a subfolder of `shared/` when its first file needs it, not in advance.
+- **By feature**, not by technical type (`features/forms/`) nor by page.
+- **New app:** the `starter` template ships `components/`, `hooks/`, `lib/`, `pages/` and
+  `providers/`. Move them right after scaffolding, update the imports, and point the
+  aliases of `components.json` to `@/shared/…` so the shadcn CLI writes to the right place.
+- **Existing app:** keep its structure. Don't migrate it only for this.
 - File names in kebab-case, exported components in PascalCase, `@/…` alias imports,
-  no `index.ts` barrels.
+  relative imports inside a feature, no `index.ts` barrels.
 - Generated models are the type source of truth (`import type`); a different UI
   shape is produced by a pure mapper.
 
@@ -65,7 +76,7 @@ Split when any of these is reached — before adding the next feature to the fil
 | A page or component with more than 2 mutations, or business conditions | `use<Feature>Actions` hook + presentational component |
 | More than 3 `useState` in one component, or several modes (edit / select / create) | `use<X>Form` / `useReducer`, and one component per mode |
 | A file over ~200 lines, or more than one exported component | One component per file |
-| The same logic in two features (formatter, observer, label) | `lib/` or `hooks/` |
+| The same logic in two features (formatter, observer, label) | `shared/lib/` or `shared/hooks/` |
 
 ## A complete feature, from rule to page
 
@@ -73,15 +84,17 @@ One feature (`samples`) shown through every layer. Each file has a single job: t
 rule decides, the hook orchestrates, the component renders, the page lays out.
 
 ```
-src/components/samples/
+src/features/samples/
 ├── samples.rules.ts          # pure business rules (+ samples.rules.test.ts)
+├── samples.service.ts        # Dataverse calls through run (data.md)
+├── sample-filters-store.ts   # committed filters per business scope (state.md)
 ├── samples.queries.ts        # key factory, queryOptions, query & mutation hooks (data.md)
 ├── use-sample-filters.ts     # screen filters from the filters store (state.md)
 ├── use-sample-actions.ts     # orchestration: mutations + rules + dialogs → stable callbacks
 ├── sample-columns.tsx        # column definitions for the shared DataTable
 ├── sample-list.tsx           # presentational: props in, events out
 └── archive-sample-dialog.tsx # presentational
-src/pages/samples.tsx         # layout only
+src/app/pages/samples.tsx     # layout only
 ```
 
 ### Rules — pure, typed, tested
@@ -90,7 +103,7 @@ No React, no I/O. Everything a reviewer must be able to read as "the business ru
 lives here.
 
 ```ts
-// src/components/samples/samples.rules.ts
+// src/features/samples/samples.rules.ts
 import { Cr123_samplescr123_status } from "@/generated/models/Cr123_samplesModel";
 import type { Cr123_samples } from "@/generated/models/Cr123_samplesModel";
 
@@ -135,7 +148,7 @@ export function canArchive(sample: Pick<Cr123_samples, "cr123_status">): Archive
 ```
 
 ```ts
-// src/components/samples/samples.rules.test.ts
+// src/features/samples/samples.rules.test.ts
 import { describe, expect, it } from "vitest";
 import { canArchive, SAMPLE_STATUS } from "./samples.rules";
 
@@ -166,7 +179,7 @@ Mutations, rules, confirmation state and success side effects are gathered in on
 hook that returns stable callbacks. The page no longer knows how an action works.
 
 ```ts
-// src/components/samples/use-sample-actions.ts
+// src/features/samples/use-sample-actions.ts
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import type { Cr123_samples } from "@/generated/models/Cr123_samplesModel";
@@ -228,7 +241,7 @@ No query, no mutation, no service, no rule: they render what they receive and re
 what the user did.
 
 ```tsx
-// src/components/samples/archive-sample-dialog.tsx
+// src/features/samples/archive-sample-dialog.tsx
 import {
   AlertDialog,
   AlertDialogAction,
@@ -238,7 +251,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@/shared/ui/alert-dialog";
 
 type Props = {
   sampleName: string | null;
@@ -278,15 +291,15 @@ still hold no business rule and call no service.
 ### Page — layout only
 
 ```tsx
-// src/pages/samples.tsx
+// src/app/pages/samples.tsx
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { ErrorZone } from "@/components/ui/error-zone";
-import { SampleFiltersBar } from "@/components/samples/sample-filters-bar";
-import { SampleList } from "@/components/samples/sample-list";
-import { ArchiveSampleDialog } from "@/components/samples/archive-sample-dialog";
-import { useSampleActions } from "@/components/samples/use-sample-actions";
-import { sampleDetailPath } from "@/lib/routes";
+import { ErrorZone } from "@/shared/ui/error-zone";
+import { SampleFiltersBar } from "@/features/samples/sample-filters-bar";
+import { SampleList } from "@/features/samples/sample-list";
+import { ArchiveSampleDialog } from "@/features/samples/archive-sample-dialog";
+import { useSampleActions } from "@/features/samples/use-sample-actions";
+import { sampleDetailPath } from "@/shared/lib/routes";
 
 // One filter set per business scope: this list is unscoped; a folder screen passes its folderId.
 const SCOPE = "all";
@@ -315,7 +328,7 @@ export default function SamplesPage() {
 ```
 
 ```ts
-// src/lib/routes.ts — paths as typed helpers, relative to the router basename
+// src/shared/lib/routes.ts — paths as typed helpers, relative to the router basename
 export const ROUTES = {
   samples: "/samples",
   sampleDetail: "/samples/:id",
@@ -334,67 +347,50 @@ typescript-eslint). The rules turn the layer table above into build errors;
 
 ```js
 // eslint.layers.js
+const RULE = "@typescript-eslint/no-restricted-imports";
 const NO_SDK_INTERNALS = { group: ["**/.power/*"], message: "Never import Power Apps SDK internals." };
 const NO_GENERATED_VALUES = {
   group: ["@/generated/*", "**/generated/*"],
   allowTypeImports: true,
   message: "Rendering code never calls generated code: go through a Query or actions hook.",
 };
-const NO_SERVICES = { group: ["@/services/*"], message: "Rendering code never calls services: use a Query or actions hook." };
+const NO_SERVICES = {
+  group: ["**/*.service", "@/shared/dataverse/*"],
+  message: "Only queries and services call a service: use a Query or actions hook.",
+};
+const NO_SERVICE_VALUES = { ...NO_SERVICES, allowTypeImports: true, message: "Stores never call services." };
+const NO_RADIX = { group: ["@radix-ui/*"], message: "Use the primitives from @/shared/ui." };
+// Files of the same feature import each other with "./", so "@/features/…" is always another feature.
+const FEATURE_BOUNDARY = {
+  group: ["@/app/*", "@/features/*", "../*"],
+  message: "A feature imports only itself (./) and @/shared: promote shared code to shared/.",
+};
+const SHARED_BOUNDARY = { group: ["@/app/*", "@/features/*"], message: "shared/ knows no feature and no page." };
+const NO_REACT = { name: "react", message: "Services, rules and shared/lib stay framework-free." };
 
+const restrict = (files, patterns, options = {}) => ({
+  files,
+  ignores: options.ignores ?? [],
+  rules: { [RULE]: ["error", { patterns: [NO_SDK_INTERNALS, ...patterns], paths: options.paths ?? [] }] },
+});
+
+// For a given file the last matching entry wins, so each one lists all its restrictions.
 export const layerRules = [
-  {
-    files: ["src/components/**/*.tsx", "src/pages/**/*.tsx"],
-    ignores: ["src/components/ui/**"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            NO_SDK_INTERNALS,
-            NO_GENERATED_VALUES,
-            NO_SERVICES,
-            { group: ["@radix-ui/*"], message: "Use the primitives from @/components/ui." },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    // Primitives may wrap Radix but never touch data or pages.
-    files: ["src/components/ui/**/*.tsx"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        { patterns: [NO_SDK_INTERNALS, NO_GENERATED_VALUES, NO_SERVICES, { group: ["@/pages/*"], message: "ui/ never imports a page." }] },
-      ],
-    },
-  },
-  {
-    // Stores hold client state only: no data access.
-    files: ["src/stores/**/*.ts"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            NO_SDK_INTERNALS,
-            NO_GENERATED_VALUES,
-            { group: ["@/services/*"], allowTypeImports: true, message: "Stores never call services." },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ["src/services/**/*.ts", "src/lib/**/*.ts"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": [
-        "error",
-        { paths: [{ name: "react", message: "services/ and lib/ stay framework-free." }], patterns: [NO_SDK_INTERNALS] },
-      ],
-    },
-  },
+  restrict(["src/app/**/*.tsx"], [NO_GENERATED_VALUES, NO_SERVICES, NO_RADIX]),
+
+  restrict(["src/features/**/*.ts"], [FEATURE_BOUNDARY]),
+  restrict(["src/features/**/*.tsx"], [FEATURE_BOUNDARY, NO_GENERATED_VALUES, NO_SERVICES, NO_RADIX], {
+    ignores: ["**/*.test.tsx"],
+  }),
+  // Stores hold client state only: no data access.
+  restrict(["src/features/**/*-store.ts"], [FEATURE_BOUNDARY, NO_GENERATED_VALUES, NO_SERVICE_VALUES]),
+  restrict(["src/features/**/*.{service,rules,mappers,fetchxml}.ts"], [FEATURE_BOUNDARY], { paths: [NO_REACT] }),
+
+  restrict(["src/shared/**/*.{ts,tsx}"], [SHARED_BOUNDARY]),
+  // Primitives may wrap Radix but never touch data.
+  restrict(["src/shared/ui/**/*.tsx"], [SHARED_BOUNDARY, NO_GENERATED_VALUES, NO_SERVICES]),
+  restrict(["src/shared/stores/**/*.ts"], [SHARED_BOUNDARY, NO_GENERATED_VALUES, NO_SERVICE_VALUES]),
+  restrict(["src/shared/lib/**/*.ts", "src/shared/dataverse/**/*.ts"], [SHARED_BOUNDARY], { paths: [NO_REACT] }),
 ];
 ```
 
@@ -408,9 +404,9 @@ export default [
 ];
 ```
 
-"`ui/` never imports a feature" and "a feature never imports another feature's
-internals" are checked in review ([`review.md`](review.md)): feature folder names are
-app-specific.
+These rules also stop a feature from importing another one, and `shared/` from importing
+a feature. Whether shared code belongs in `shared/` stays a review question
+([`review.md`](review.md)).
 
 ## Anti-patterns
 
@@ -421,6 +417,6 @@ app-specific.
 | **A component or handler calling a service** (`xxxService.list()` in `onClick`). | Query hook, or `fetchQuery(xxxOptions(...))` inside a feature hook. |
 | **A dialog with many `useState`, several modes and hand-written validation.** | `use<X>Form` (React Hook Form + Zod), one component per mode. |
 | **Several components in one 300+ line file.** | One component per file. |
-| **A feature importing another feature's files**, or a shared piece left inside one feature. | Promote it to `components/ui/`, `hooks/` or `lib/`. |
-| **Folders by technical type** (`components/forms/`, `components/modals/`). | One folder per feature. |
-| Feature component importing `@radix-ui/react-dropdown-menu` | `@/components/ui/dropdown-menu` |
+| **A feature importing another feature's files**, or a shared piece left inside one feature. | Promote it to `shared/ui/`, `shared/hooks/` or `shared/lib/`. |
+| **Folders by technical type** (`features/forms/`, `features/modals/`). | One folder per feature. |
+| Feature component importing `@radix-ui/react-dropdown-menu` | `@/shared/ui/dropdown-menu` |

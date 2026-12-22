@@ -37,7 +37,8 @@ metadata:
 A project may change these choices.
 
 - **Project:** Git repository; one project per app, with its own `package.json`; official `starter` template; its React version; ESM packages; one root `.env.<stage>` file per environment, without secrets.
-- **Layers:** UI renders, logic decides, services fetch. Every call goes through `src/services/` and TanStack Query, never from a component. `src/` is organised by feature.
+- **Layers:** UI renders, logic decides, services fetch. Every call goes through a service and TanStack Query, never from a component.
+- **`src/` of a new app:** `app/` (pages, routes, providers) → `features/` (one folder per feature) → `shared/` (knows no feature), plus `generated/`. Imports only go that way. Existing apps keep their structure.
 - **State:** server data in TanStack Query, screen identity in the route, forms in React Hook Form + Zod, shared or lasting client state in Zustand, the only client-state library.
 - **Components:** search, extend, promote, then create. Every async view shows loading, error, empty and no-results through the shared `DataTable` / `AsyncState`.
 - **Errors:** classified by code, shown once, logged once. `null` means "not found" and nothing else.

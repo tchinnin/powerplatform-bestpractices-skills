@@ -14,7 +14,7 @@ Take the **first** answer that matches:
 | 6 | is set once and injected (an instance, a configuration) | **Context** with a stable `value` | the template's theme provider, a client instance |
 
 - **Screen filters, tabs and search live in a store, indexed by business scope**
-  (`samples[folderId]`) — not in `useState` (lost when leaving the screen) and not
+  (`byScope[folderId]`) — not in `useState` (lost when leaving the screen) and not
   in search params: inside the Power Apps iframe, the app's URL is neither the link
   users share nor kept on reload.
 - **Server data never enters a store.** A store holds the ids and filters that feed a
@@ -26,8 +26,9 @@ Take the **first** answer that matches:
 
 ## Zustand stores — rules
 
-- **One store per domain** in `src/stores/<domain>-store.ts` (`ui-store`,
-  `filters-store`, `selection-store`) — never one catch-all store.
+- **One store per domain**, next to the code that owns it: `features/<feature>/<x>-filters-store.ts`
+  for a feature, `shared/stores/` for stores that know no feature (`ui-store`,
+  `selection-store`) — never one catch-all store.
 - `create<State>()((set) => …)` with typed state **and** actions; actions live in the
   store, including resets (`resetSampleFilters(scope)`). Updates are immutable — a new
   `Set` / object, never a mutated one.
@@ -54,11 +55,12 @@ screen filters, multi-row selection. It never holds server data, form values or
 state local to one component — see the decision tree above.
 
 ```
-src/stores/
-├── ui-store.ts          # preferences — persisted in localStorage
-├── filters-store.ts     # screen filters per business scope — persisted in sessionStorage
-└── selection-store.ts   # multi-row selection per scope — not persisted
-src/lib/storage.ts       # namespaced storage keys
+src/shared/stores/
+├── ui-store.ts              # preferences — persisted in localStorage
+└── selection-store.ts       # multi-row selection per scope — not persisted
+src/features/samples/
+└── sample-filters-store.ts  # this feature's filters per business scope — sessionStorage
+src/shared/lib/storage.ts    # namespaced storage keys
 ```
 
 ### Namespaced, versioned persistence
@@ -70,7 +72,7 @@ the app must work identically with nothing restored. Prefix every key with the a
 name so two apps (or two stores) never read each other's data.
 
 ```ts
-// src/lib/storage.ts
+// src/shared/lib/storage.ts
 const APP_STORAGE_PREFIX = "samples-app"; // the app's name
 
 export function storageKey(store: string): string {
@@ -81,10 +83,10 @@ export function storageKey(store: string): string {
 ### UI preferences — `localStorage`
 
 ```ts
-// src/stores/ui-store.ts
+// src/shared/stores/ui-store.ts
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { storageKey } from "@/lib/storage";
+import { storageKey } from "@/shared/lib/storage";
 
 export type Density = "comfortable" | "compact";
 
@@ -129,53 +131,53 @@ The store holds **committed** values only — the search text after debounce, tr
 multi-select values sorted — so a filter object can go straight into a query key.
 
 ```ts
-// src/stores/filters-store.ts
+// src/features/samples/sample-filters-store.ts
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { storageKey } from "@/lib/storage";
-import type { SampleFilters } from "@/services/samples.service";
+import { storageKey } from "@/shared/lib/storage";
+import type { SampleFilters } from "./samples.service";
 
 export const DEFAULT_SAMPLE_FILTERS: SampleFilters = { search: "", status: null };
 
-type FiltersState = {
-  samples: Record<string, SampleFilters>;
+type SampleFiltersState = {
+  byScope: Record<string, SampleFilters>;
   setSampleFilters: (scope: string, patch: Partial<SampleFilters>) => void;
   resetSampleFilters: (scope: string) => void;
 };
 
-export const useFiltersStore = create<FiltersState>()(
+export const useSampleFiltersStore = create<SampleFiltersState>()(
   persist(
     (set) => ({
-      samples: {},
+      byScope: {},
       setSampleFilters: (scope, patch) =>
         set((state) => ({
-          samples: {
-            ...state.samples,
-            [scope]: { ...(state.samples[scope] ?? DEFAULT_SAMPLE_FILTERS), ...patch },
+          byScope: {
+            ...state.byScope,
+            [scope]: { ...(state.byScope[scope] ?? DEFAULT_SAMPLE_FILTERS), ...patch },
           },
         })),
       resetSampleFilters: (scope) =>
-        set((state) => ({ samples: { ...state.samples, [scope]: DEFAULT_SAMPLE_FILTERS } })),
+        set((state) => ({ byScope: { ...state.byScope, [scope]: DEFAULT_SAMPLE_FILTERS } })),
     }),
     {
-      name: storageKey("filters"),
+      name: storageKey("sample-filters"),
       storage: createJSONStorage(() => sessionStorage),
       version: 1,
-      partialize: (state) => ({ samples: state.samples }),
-      migrate: () => ({ samples: {} }),
+      partialize: (state) => ({ byScope: state.byScope }),
+      migrate: () => ({ byScope: {} }),
     },
   ),
 );
 
 // Returns the stored object itself (stable reference) — no useShallow needed.
 export const useSampleFiltersOf = (scope: string) =>
-  useFiltersStore((state) => state.samples[scope] ?? DEFAULT_SAMPLE_FILTERS);
-export const useSetSampleFilters = () => useFiltersStore((state) => state.setSampleFilters);
-export const useResetSampleFilters = () => useFiltersStore((state) => state.resetSampleFilters);
+  useSampleFiltersStore((state) => state.byScope[scope] ?? DEFAULT_SAMPLE_FILTERS);
+export const useSetSampleFilters = () => useSampleFiltersStore((state) => state.setSampleFilters);
+export const useResetSampleFilters = () => useSampleFiltersStore((state) => state.resetSampleFilters);
 ```
 
-Adding a screen's filters = one typed slice (`orders: Record<string, OrderFilters>`)
-and its two actions. Keep slices explicit; no generic `Record<string, unknown>` bag.
+Another feature's filters = its own store in its own folder. Keep it typed; no generic
+`Record<string, unknown>` bag.
 
 ### Multi-row selection — not persisted
 
@@ -183,7 +185,7 @@ Selection holds **ids**, never rows (rows stay in the Query cache). Each row rea
 boolean for itself, so toggling one checkbox re-renders one row.
 
 ```ts
-// src/stores/selection-store.ts
+// src/shared/stores/selection-store.ts
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 
@@ -223,9 +225,9 @@ export const useSelectionActions = () =>
 ```
 
 ```tsx
-// src/components/samples/select-sample-cell.tsx
-import { Checkbox } from "@/components/ui/checkbox";
-import { useIsSelected, useSelectionActions } from "@/stores/selection-store";
+// src/features/samples/select-sample-cell.tsx
+import { Checkbox } from "@/shared/ui/checkbox";
+import { useIsSelected, useSelectionActions } from "@/shared/stores/selection-store";
 
 export function SelectSampleCell({ scope, id, name }: { scope: string; id: string; name: string }) {
   const selected = useIsSelected(scope, id);
@@ -240,11 +242,11 @@ Changing the filters clears the scope's selection: a bulk action must never appl
 rows the user can no longer see.
 
 ```ts
-// src/components/samples/use-sample-filters.ts
+// src/features/samples/use-sample-filters.ts
 import { useCallback } from "react";
-import type { SampleFilters } from "@/services/samples.service";
-import { useResetSampleFilters, useSampleFiltersOf, useSetSampleFilters } from "@/stores/filters-store";
-import { useSelectionActions } from "@/stores/selection-store";
+import type { SampleFilters } from "./samples.service";
+import { useResetSampleFilters, useSampleFiltersOf, useSetSampleFilters } from "./sample-filters-store";
+import { useSelectionActions } from "@/shared/stores/selection-store";
 
 export function useSampleFilters(scope: string) {
   const filters = useSampleFiltersOf(scope);
@@ -283,7 +285,7 @@ elsewhere — "Clear filters", another screen — the draft follows, using React
 accepted by the react-hooks rules).
 
 ```ts
-// src/hooks/use-committed-draft.ts
+// src/shared/hooks/use-committed-draft.ts
 import { useEffect, useState } from "react";
 
 export function useCommittedDraft(committed: string, commit: (value: string) => void, delayMs = 300) {
@@ -308,12 +310,12 @@ export function useCommittedDraft(committed: string, commit: (value: string) => 
 ```
 
 ```tsx
-// src/components/samples/sample-filters-bar.tsx
+// src/features/samples/sample-filters-bar.tsx
 import { useCallback } from "react";
-import { FieldGroup } from "@/components/ui/field-group";
-import { SearchInput } from "@/components/ui/search-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCommittedDraft } from "@/hooks/use-committed-draft";
+import { FieldGroup } from "@/shared/ui/field-group";
+import { SearchInput } from "@/shared/ui/search-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/select";
+import { useCommittedDraft } from "@/shared/hooks/use-committed-draft";
 import { SAMPLE_STATUS_OPTIONS } from "./samples.rules";
 import { useSampleFilters } from "./use-sample-filters";
 
@@ -355,20 +357,20 @@ export function SampleFiltersBar({ scope }: { scope: string }) {
 ### Outside React — loaders, handlers
 
 ```tsx
-// src/router.tsx (excerpt — keep the template's basename block above it)
+// src/app/router.tsx (excerpt — keep the template's basename block above it)
 import type { RouteObject } from "react-router-dom";
-import { queryClient } from "@/providers/query-client";
-import { sampleListOptions } from "@/components/samples/samples.queries";
-import { DEFAULT_SAMPLE_FILTERS, useFiltersStore } from "@/stores/filters-store";
+import { queryClient } from "@/app/providers/query-client";
+import { sampleListOptions } from "@/features/samples/samples.queries";
+import { DEFAULT_SAMPLE_FILTERS, useSampleFiltersStore } from "@/features/samples/sample-filters-store";
 
 export const samplesRoute: RouteObject = {
   path: "samples",
   // Warm the cache with the filters the user left on this screen.
   loader: () =>
     queryClient.ensureInfiniteQueryData(
-      sampleListOptions(useFiltersStore.getState().samples.all ?? DEFAULT_SAMPLE_FILTERS),
+      sampleListOptions(useSampleFiltersStore.getState().byScope.all ?? DEFAULT_SAMPLE_FILTERS),
     ),
-  lazy: async () => ({ Component: (await import("@/pages/samples")).default }),
+  lazy: async () => ({ Component: (await import("@/app/pages/samples")).default }),
 };
 ```
 
@@ -378,17 +380,17 @@ tests). Components always go through the exported hooks.
 ### Tests — every store reset before every test
 
 ```ts
-// src/test/setup.ts
+// src/app/test-setup.ts
 import "@testing-library/jest-dom/vitest";
 import { beforeEach } from "vitest";
-import { useFiltersStore } from "@/stores/filters-store";
-import { useSelectionStore } from "@/stores/selection-store";
-import { useUiStore } from "@/stores/ui-store";
+import { useSampleFiltersStore } from "@/features/samples/sample-filters-store";
+import { useSelectionStore } from "@/shared/stores/selection-store";
+import { useUiStore } from "@/shared/stores/ui-store";
 
 beforeEach(() => {
   // getInitialState() keeps the actions; setState({}, true) would erase them.
   useUiStore.setState(useUiStore.getInitialState(), true);
-  useFiltersStore.setState(useFiltersStore.getInitialState(), true);
+  useSampleFiltersStore.setState(useSampleFiltersStore.getInitialState(), true);
   useSelectionStore.setState(useSelectionStore.getInitialState(), true);
   localStorage.clear();
   sessionStorage.clear();
@@ -398,7 +400,7 @@ beforeEach(() => {
 Add every new store to this list in the same change.
 
 ```ts
-// src/stores/selection-store.test.ts
+// src/shared/stores/selection-store.test.ts
 import { describe, expect, it } from "vitest";
 import { useSelectionStore } from "./selection-store";
 
@@ -417,13 +419,13 @@ describe("selection store", () => {
 
 | Anti-pattern | Correct approach |
 |---|---|
-| **Screen filters, tab or search in `useState`, or in search params.** | The filters store, indexed by business scope, behind a `use<Screen>Filters(scope)` hook. |
+| **Screen filters, tab or search in `useState`, or in search params.** | The feature's filters store, indexed by business scope, behind a `use<Screen>Filters(scope)` hook. |
 | **Server data copied into a store** (`set({ rows: data })`). | Query only; the store holds ids and filters. |
 | **Whole-store subscriptions or inline selectors** (`const { a } = useStore()`, `useStore(s => ({ … }))` without `useShallow`). | Exported hooks, one primitive per selector, `useShallow` for objects / arrays. |
 | **Every keystroke written to a store.** | Local draft, committed after debounce (`useCommittedDraft`). |
 | **`persist` without namespace, `version` or `partialize`**, or a persisted selection. | `storageKey(...)`, `version` + `migrate`, `partialize`; selection never persisted. |
 | **A catch-all store, or a second state library** (Redux, Jotai, Context store). | One Zustand store per domain. |
-| `useFiltersStore((s) => s.samples[scope])` written inside a component | `useSampleFiltersOf(scope)` exported by the store |
+| `useSampleFiltersStore((s) => s.byScope[scope])` written inside a component | `useSampleFiltersOf(scope)` exported by the store |
 | `state.selected.add(id); set({ selected: state.selected })` | `new Set(...)` in the action |
 | One `app-store.ts` holding UI, filters, selection and the current record | One store per domain; the current record id stays in the route |
-| Tests depending on a previous test's store state | Reset every store in `src/test/setup.ts` |
+| Tests depending on a previous test's store state | Reset every store in `src/app/test-setup.ts` |

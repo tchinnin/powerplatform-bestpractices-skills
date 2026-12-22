@@ -4,26 +4,26 @@
 
 Before writing any component, hook or helper:
 
-1. **Search** — `components/ui/` (primitives and team composites), then `hooks/` and
-   `lib/`, then the other features:
-   `grep -rli "<concept>" src/components src/hooks src/lib`.
+1. **Search** — `shared/ui/` (primitives and team composites), then `shared/hooks/` and
+   `shared/lib/`, then the features:
+   `grep -rli "<concept>" src/shared src/features`.
 2. **Use or extend** — an existing component with a new prop or a `cva` variant
    (`size`, `tone`, `variant`). Repeated class strings across components are a
    missing variant.
-3. **Promote** — a piece used by a **second** feature moves to `components/ui/`
-   (component), `hooks/` (hook) or `lib/` (pure helper), the same day.
+3. **Promote** — a piece used by a **second** feature moves to `shared/ui/`
+   (component), `shared/hooks/` (hook) or `shared/lib/` (pure helper), the same day.
 4. **Create** only when nothing fits, in the narrowest place (the feature), and
    promote later.
 
 Rules that keep reuse possible:
 
 - **Features never import Radix directly.** Every interactive primitive comes from
-  `components/ui/` (`dropdown-menu`, `popover`, `command`…); add a missing one through
+  `shared/ui/` (`dropdown-menu`, `popover`, `command`…); add a missing one through
   the shadcn CLI.
 - **No raw HTML for things a primitive covers**: `<Button>` (including
   `variant="link"`), `<Input>`, `<Label>`, `SearchInput`, `FieldGroup`.
 - **No local re-implementation** of a shared field, search box, label-plus-control
-  block, formatter (`lib/format.ts`) or observer (`hooks/use-infinite-scroll.ts`).
+  block, formatter (`shared/lib/format.ts`) or observer (`shared/hooks/use-infinite-scroll.ts`).
 - **Context providers are mounted once** at the root (tooltip, toaster, theme) —
   never inside a reusable component.
 - **One component per file**, composition (`children`, slots) over piles of boolean
@@ -75,7 +75,7 @@ Design-level accessibility (contrast, focus style, library choice) is in
   being a real control.
 - **Every pointer action has a keyboard path.** No double-click-only edit: put a
   `<Button variant="link">` (or an "Edit" button) in the row; Enter opens it.
-- **Composite widgets come from Radix / cmdk** through `components/ui/` (combobox,
+- **Composite widgets come from Radix / cmdk** through `shared/ui/` (combobox,
   listbox, menu, dialog). Never hand-roll `role="listbox"` on clickable divs without
   arrow-key navigation.
 - A focusable element has a role and an accessible name; icon-only buttons have
@@ -86,19 +86,19 @@ Design-level accessibility (contrast, focus style, library choice) is in
 
 Every list or grid in the app is a `DataTable`; every other async block is wrapped in
 `AsyncState`. Both render the same four states, the same way, from one place. The
-files below live in `src/components/ui/` and `src/hooks/` and contain no business
+files below live in `src/shared/ui/` and `src/shared/hooks/` and contain no business
 logic. They build on the template's shadcn primitives (`table`, `button`, `input`,
 `label`, `skeleton`, `dialog`) and TanStack Table.
 
 ### `AsyncState` — the four states, decided once
 
 ```tsx
-// src/components/ui/async-state.tsx
+// src/shared/ui/async-state.tsx
 import type { ReactNode } from "react";
 import { AlertCircle, Inbox, SearchX } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { userMessageOf } from "@/lib/errors";
+import { Button } from "@/shared/ui/button";
+import { Skeleton } from "@/shared/ui/skeleton";
+import { userMessageOf } from "@/shared/lib/errors";
 
 // Structural subset of UseQueryResult / UseInfiniteQueryResult.
 export type QueryLike = {
@@ -191,8 +191,8 @@ export function AsyncState({
 Usage for any non-table block:
 
 ```tsx
-// src/components/samples/sample-summary.tsx
-import { AsyncState } from "@/components/ui/async-state";
+// src/features/samples/sample-summary.tsx
+import { AsyncState } from "@/shared/ui/async-state";
 import { useSample } from "./samples.queries";
 
 export function SampleSummary({ id }: { id: string }) {
@@ -208,7 +208,7 @@ export function SampleSummary({ id }: { id: string }) {
 ### `useInfiniteScroll` — one observer for every list
 
 ```ts
-// src/hooks/use-infinite-scroll.ts
+// src/shared/hooks/use-infinite-scroll.ts
 import { useEffect, useRef, useState } from "react";
 
 type Options = {
@@ -246,11 +246,11 @@ export function useInfiniteScroll({ hasNextPage, isFetching, fetchNextPage, root
 ### `DataTable` — states, refresh indicator, infinite scroll
 
 ```tsx
-// src/components/ui/data-table.tsx
+// src/shared/ui/data-table.tsx
 import type { ReactNode } from "react";
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/shared/ui/button";
+import { Skeleton } from "@/shared/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -259,16 +259,16 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
+} from "@/shared/ui/table";
 import {
   asyncView,
   EmptyState,
   ErrorState,
   NoResultsState,
   type QueryLike,
-} from "@/components/ui/async-state";
-import { useInfiniteScroll } from "@/hooks/use-infinite-scroll";
-import { cn } from "@/lib/utils";
+} from "@/shared/ui/async-state";
+import { useInfiniteScroll } from "@/shared/hooks/use-infinite-scroll";
+import { cn } from "@/shared/lib/utils";
 
 export type InfiniteQueryLike = QueryLike & {
   hasNextPage: boolean;
@@ -397,12 +397,12 @@ with Tab and triggered with Enter. No clickable `<tr>` / `<div>`, no double-clic
 action.
 
 ```tsx
-// src/components/samples/sample-columns.tsx
+// src/features/samples/sample-columns.tsx
 import type { ColumnDef } from "@tanstack/react-table";
 import { Archive } from "lucide-react";
 import type { Cr123_samples } from "@/generated/models/Cr123_samplesModel";
-import { Button } from "@/components/ui/button";
-import { formatDate } from "@/lib/format";
+import { Button } from "@/shared/ui/button";
+import { formatDate } from "@/shared/lib/format";
 import { sampleStatusLabel } from "./samples.rules";
 
 type Handlers = {
@@ -452,10 +452,10 @@ export function sampleColumns({ onOpen, onArchive }: Handlers): ColumnDef<Cr123_
 
 `sampleStatusLabel` comes from `samples.rules.ts` ([`architecture.md`](architecture.md)).
 
-### Pure formatters — once, in `lib/format.ts`
+### Pure formatters — once, in `shared/lib/format.ts`
 
 ```ts
-// src/lib/format.ts
+// src/shared/lib/format.ts
 import { format, parseISO } from "date-fns";
 
 export function formatDate(value: string | Date | null | undefined): string {
@@ -479,12 +479,12 @@ export function sameCode(a: string | null | undefined, b: string | null | undefi
 ### Inputs — `SearchInput`, `FieldGroup`
 
 ```tsx
-// src/components/ui/search-input.tsx
+// src/shared/ui/search-input.tsx
 import type { ComponentProps } from "react";
 import { Search, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Button } from "@/shared/ui/button";
+import { Input } from "@/shared/ui/input";
+import { cn } from "@/shared/lib/utils";
 
 type SearchInputProps = Omit<ComponentProps<typeof Input>, "type" | "value" | "onChange"> & {
   value: string;
@@ -523,10 +523,10 @@ export function SearchInput({ value, onValueChange, className, ...props }: Searc
 ```
 
 ```tsx
-// src/components/ui/field-group.tsx — label + control (+ hint) for filters and simple fields
+// src/shared/ui/field-group.tsx — label + control (+ hint) for filters and simple fields
 import type { ReactNode } from "react";
-import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { Label } from "@/shared/ui/label";
+import { cn } from "@/shared/lib/utils";
 
 type FieldGroupProps = {
   label: string;
@@ -554,14 +554,14 @@ Forms driven by React Hook Form use the shadcn `form` primitives (`FormField`,
 ### Variants instead of repeated classes
 
 When several dialogs repeat the same classes, the classes become a variant — in the
-primitive itself (shadcn files are yours to edit) or in one wrapper in `ui/`:
+primitive itself (shadcn files are yours to edit) or in one wrapper in `shared/ui/`:
 
 ```tsx
-// src/components/ui/app-dialog-content.tsx
+// src/shared/ui/app-dialog-content.tsx
 import type { ComponentProps } from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { DialogContent } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { DialogContent } from "@/shared/ui/dialog";
+import { cn } from "@/shared/lib/utils";
 
 const appDialogContentVariants = cva("", {
   variants: {
@@ -582,17 +582,17 @@ export function AppDialogContent({ size, tone, className, ...props }: AppDialogC
 ### Providers once, at the root
 
 Context providers of primitives (tooltip, toaster, theme) are mounted **once** in
-`providers/`. A component that renders its own `TooltipProvider` creates one provider
+`app/providers/`. A component that renders its own `TooltipProvider` creates one provider
 per instance — hundreds in a table. If the shadcn `Tooltip` you installed wraps itself
 in a provider, remove that wrapper and rely on the root one.
 
 ```tsx
-// src/App.tsx (excerpt)
+// src/app/App.tsx (excerpt)
 import { RouterProvider } from "react-router-dom";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryProvider } from "@/providers/query-provider";
-import { router } from "@/router";
+import { Toaster } from "@/shared/ui/sonner";
+import { TooltipProvider } from "@/shared/ui/tooltip";
+import { QueryProvider } from "@/app/providers/query-provider";
+import { router } from "@/app/router";
 
 export default function App() {
   return (
@@ -613,14 +613,14 @@ export default function App() {
 | **Loading / error / empty JSX rewritten in each table.** | `DataTable` / `AsyncState`. |
 | **A table with no empty, no error or no "no results" state.** | The four states, always. |
 | **Raw `error.message` in the UI.** | `userMessageOf(error)` + Retry. |
-| **A new component without searching** `ui/`, `hooks/`, `lib/` and the features. | Search → extend → promote → create. |
-| **A shared piece left inside one feature** (e.g. a hint used by three features). | Promote it to `components/ui/`. |
-| **Features importing `@radix-ui/*`** or redefining a field / search box locally. | Primitives and composites from `components/ui/`. |
-| **The same class string repeated across dialogs / cards.** | A `cva` variant on the primitive or one `ui/` wrapper. |
+| **A new component without searching** `shared/ui/`, `shared/hooks/`, `shared/lib/` and the features. | Search → extend → promote → create. |
+| **A shared piece left inside one feature** (e.g. a hint used by three features). | Promote it to `shared/ui/`. |
+| **Features importing `@radix-ui/*`** or redefining a field / search box locally. | Primitives and composites from `shared/ui/`. |
+| **The same class string repeated across dialogs / cards.** | A `cva` variant on the primitive or one `shared/ui/` wrapper. |
 | **A provider rendered per instance** (`TooltipProvider` in each tooltip). | One provider at the root. |
-| **`IntersectionObserver` or formatter code copied between components.** | `hooks/use-infinite-scroll.ts`, `lib/format.ts`. |
+| **`IntersectionObserver` or formatter code copied between components.** | `shared/hooks/use-infinite-scroll.ts`, `shared/lib/format.ts`. |
 | **A dialog with 11 `useState`, three modes and manual validation.** | `use<X>Form` (RHF + Zod), one component per mode. |
 | **Clickable `div` / `span` / `tr` with `tabIndex`**, double-click-only actions, fake listboxes. | Native `<button>`, Radix / cmdk primitives, Enter works. |
 | **Raw `<button>` for a link-style action.** | `<Button variant="link">`. |
-| `fmtDensity`, `sameCode`, folder label rebuilt in several files | `lib/format.ts`, one hook for the label |
+| `fmtDensity`, `sameCode`, folder label rebuilt in several files | `shared/lib/format.ts`, one hook for the label |
 | One "No data" message for both an empty table and a filter with no match | `empty` vs `noResults` (+ "Clear filters") |

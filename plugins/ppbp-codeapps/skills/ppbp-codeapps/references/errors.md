@@ -4,11 +4,11 @@
 
 | Step | Where | Only place that… |
 |---|---|---|
-| Classify | `src/lib/errors.ts` (`AppError`, `toAppError`) | turns anything thrown into a typed `AppError` |
-| Unwrap | `src/services/dataverse-result.ts` (`run`, `runPage`, `runOrNull`, `unwrap`) | reads an `IOperationResult` or catches an SDK / connector throw |
-| Notify | `src/providers/query-client.ts` (`QueryCache` / `MutationCache` `onError`) | shows a toast |
+| Classify | `src/shared/lib/errors.ts` (`AppError`, `toAppError`) | turns anything thrown into a typed `AppError` |
+| Unwrap | `src/shared/dataverse/dataverse-result.ts` (`run`, `runPage`, `runOrNull`, `unwrap`) | reads an `IOperationResult` or catches an SDK / connector throw |
+| Notify | `src/app/providers/query-client.ts` (`QueryCache` / `MutationCache` `onError`) | shows a toast |
 | Render | `AsyncState` (first load), form `setError` (field), `ErrorZone` / `RouteError` (render bug) | shows an error on screen |
-| Log | `src/lib/report-error.ts` (`reportError`) | calls `console.error` or telemetry |
+| Log | `src/shared/lib/report-error.ts` (`reportError`) | calls `console.error` or telemetry |
 
 The complete code for every module is below.
 
@@ -33,7 +33,7 @@ original `cause`. Kinds: `network`, `throttled`, `forbidden`, `notFound`,
 ## Services: one result module, no local error code
 
 - Every service calls Dataverse or a connector through `run` / `runPage` /
-  `runOrNull` from `services/dataverse-result.ts`. No service defines its own
+  `runOrNull` from `shared/dataverse/dataverse-result.ts`. No service defines its own
   `toError`, `unwrap`, `call` or `check`.
 - **A service returns `null` only for a real "not found"** (`runOrNull`). A network
   failure or a missing privilege must never be displayed as "item not found".
@@ -52,7 +52,7 @@ original `cause`. Kinds: `network`, `throttled`, `forbidden`, `notFound`,
 
 - Mutation hooks contain **no** `toast.error` and no `try/catch`; per-mutation wording
   goes in `meta.errorMessage`.
-- The default messages live in one table in `lib/errors.ts`, so wording and
+- The default messages live in one table in `shared/lib/errors.ts`, so wording and
   translation change in one place.
 
 ## Logging
@@ -74,13 +74,13 @@ configuration is in "The global channels" below.
 
 One error model, one normaliser, one result module, one logging sink, and global
 channels in the `QueryClient`. Every file below is complete. The names
-(`lib/errors.ts`, `services/dataverse-result.ts`, `providers/query-client.ts`) are
+(`shared/lib/errors.ts`, `shared/dataverse/dataverse-result.ts`, `app/providers/query-client.ts`) are
 the team convention; keep them so every app reads the same.
 
 Flow:
 
 ```
-generated service / connector ──► services/dataverse-result.ts (run, unwrap…)
+generated service / connector ──► shared/dataverse/dataverse-result.ts (run, unwrap…)
                                      │ throws AppError (classified once)
                                      ▼
             TanStack Query ── QueryCache / MutationCache onError (toast + report, once)
@@ -89,12 +89,12 @@ generated service / connector ──► services/dataverse-result.ts (run, unwra
      component ── AsyncState (first load, inline) · form setError (field) · boundary (render bug)
 ```
 
-### `lib/errors.ts`: the error model and the normaliser
+### `shared/lib/errors.ts`: the error model and the normaliser
 
 Pure module, no SDK import, so components may import it.
 
 ```ts
-// src/lib/errors.ts
+// src/shared/lib/errors.ts
 export type AppErrorKind =
   | "network"
   | "throttled"
@@ -231,10 +231,10 @@ export function userMessageOf(error: unknown): string {
 }
 ```
 
-### `lib/report-error.ts`: the only place that logs
+### `shared/lib/report-error.ts`: the only place that logs
 
 ```ts
-// src/lib/report-error.ts
+// src/shared/lib/report-error.ts
 import type { AppError } from "./errors";
 
 export type ErrorContext = Record<string, unknown>;
@@ -263,12 +263,12 @@ export function reportError(error: AppError, context: ErrorContext = {}): void {
 
 No other file calls `console.error`.
 
-### `services/dataverse-result.ts`: the only place that reads an `IOperationResult`
+### `shared/dataverse/dataverse-result.ts`: the only place that reads an `IOperationResult`
 
 ```ts
-// src/services/dataverse-result.ts
+// src/shared/dataverse/dataverse-result.ts
 import type { IOperationResult } from "@microsoft/power-apps/data";
-import { toAppError } from "@/lib/errors";
+import { toAppError } from "@/shared/lib/errors";
 
 export type Page<T> = { items: T[]; skipToken?: string; count?: number };
 
@@ -323,10 +323,10 @@ export async function runOrNull<T>(operation: () => Promise<IOperationResult<T>>
 Services use it like this:
 
 ```ts
-// src/services/samples.service.ts (excerpt)
+// src/features/samples/samples.service.ts (excerpt)
 import { Cr123_samplesService } from "@/generated/services/Cr123_samplesService";
 import type { Cr123_samples } from "@/generated/models/Cr123_samplesModel";
-import { run, runOrNull } from "./dataverse-result";
+import { run, runOrNull } from "@/shared/dataverse/dataverse-result";
 
 const DETAIL_COLUMNS = ["cr123_sampleid", "cr123_name", "cr123_status", "modifiedon"];
 
@@ -337,14 +337,14 @@ export const samplesService = {
 };
 ```
 
-### `providers/query-client.ts`: the global channels
+### `app/providers/query-client.ts`: the global channels
 
 ```ts
-// src/providers/query-client.ts
+// src/app/providers/query-client.ts
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { toAppError } from "@/lib/errors";
-import { reportError } from "@/lib/report-error";
+import { toAppError } from "@/shared/lib/errors";
+import { reportError } from "@/shared/lib/report-error";
 
 declare module "@tanstack/react-query" {
   interface Register {
@@ -414,12 +414,12 @@ export function useDeleteSample() {
 ### Route and zone boundaries
 
 ```tsx
-// src/components/ui/route-error.tsx — errorElement of every route / layout
+// src/shared/ui/route-error.tsx — errorElement of every route / layout
 import { useEffect } from "react";
 import { useRouteError } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { toAppError } from "@/lib/errors";
-import { reportError } from "@/lib/report-error";
+import { Button } from "@/shared/ui/button";
+import { toAppError } from "@/shared/lib/errors";
+import { reportError } from "@/shared/lib/report-error";
 
 export function RouteError() {
   const error = useRouteError();
@@ -439,13 +439,13 @@ export function RouteError() {
 ```
 
 ```tsx
-// src/components/ui/error-zone.tsx — wraps an independent area (widget, panel, Suspense zone)
+// src/shared/ui/error-zone.tsx — wraps an independent area (widget, panel, Suspense zone)
 import type { ReactNode } from "react";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { ErrorBoundary } from "react-error-boundary";
-import { Button } from "@/components/ui/button";
-import { toAppError } from "@/lib/errors";
-import { reportError } from "@/lib/report-error";
+import { Button } from "@/shared/ui/button";
+import { toAppError } from "@/shared/lib/errors";
+import { reportError } from "@/shared/lib/report-error";
 
 export function ErrorZone({ children, name }: { children: ReactNode; name: string }) {
   return (
@@ -474,18 +474,18 @@ export function ErrorZone({ children, name }: { children: ReactNode; name: strin
 Register the route boundary on every route that renders a layout or a page:
 
 ```tsx
-// src/router.tsx (excerpt — the template's basename block stays above)
+// src/app/router.tsx (excerpt — the template's basename block stays above)
 import { createBrowserRouter } from "react-router-dom";
-import { RouteError } from "@/components/ui/route-error";
+import { RouteError } from "@/shared/ui/route-error";
 
 export const router = createBrowserRouter(
   [
     {
       path: "/",
-      lazy: async () => ({ Component: (await import("@/pages/_layout")).default }),
+      lazy: async () => ({ Component: (await import("@/app/pages/_layout")).default }),
       errorElement: <RouteError />,
       children: [
-        { index: true, lazy: async () => ({ Component: (await import("@/pages/home")).default }) },
+        { index: true, lazy: async () => ({ Component: (await import("@/app/pages/home")).default }) },
       ],
     },
   ],
@@ -498,11 +498,11 @@ export const router = createBrowserRouter(
 A mutation whose error belongs to a field is `silent`, and the form maps the kind:
 
 ```tsx
-// src/components/samples/use-sample-form.ts
+// src/features/samples/use-sample-form.ts
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { toAppError } from "@/lib/errors";
+import { toAppError } from "@/shared/lib/errors";
 import { useCreateSample } from "./samples.queries";
 
 export const sampleFormSchema = z.object({
@@ -552,7 +552,7 @@ export function useCreateSample(options: { silent?: boolean } = {}) {
 ### Tests for the normaliser
 
 ```ts
-// src/lib/errors.test.ts
+// src/shared/lib/errors.test.ts
 import { describe, expect, it } from "vitest";
 import { AppError, toAppError } from "./errors";
 
@@ -593,7 +593,7 @@ describe("toAppError", () => {
 | Anti-pattern | Correct approach |
 |---|---|
 | **`catch { return null }` in a service.** A network or privilege failure becomes "not found". | `runOrNull` — `null` for `notFound` only, every other error propagates. |
-| **`toError` / `unwrap` / `call` copied into each service.** | One `services/dataverse-result.ts`, imported by every service. |
+| **`toError` / `unwrap` / `call` copied into each service.** | One `shared/dataverse/dataverse-result.ts`, imported by every service. |
 | **Classifying with a regex on the message text** (`/already\|in progress/`). | `toAppError(error).kind`, classified from the Dataverse code and HTTP status. |
 | **`toast.error(errorMessage(e))` repeated in every mutation**, helper redefined per feature. | `MutationCache.onError` + `meta.errorMessage` / `meta.silent`. |
 | **`mutateAsync` + `try/catch` to show an error.** | `mutate(vars, { onError })` for local reactions; the toast stays global. |

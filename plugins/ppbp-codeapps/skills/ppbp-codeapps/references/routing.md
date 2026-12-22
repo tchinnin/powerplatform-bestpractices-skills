@@ -3,8 +3,8 @@
 ## Routing
 
 - Data router (`createBrowserRouter` + `RouterProvider`) from the template; routes
-  centralised in `router.tsx`; one route = one page; paths as typed helpers in
-  `lib/routes.ts`.
+  centralised in `app/router.tsx`; one route = one page; paths as typed helpers in
+  `shared/lib/routes.ts`.
 - Layouts through nested routes + `<Outlet />`; lazy loading per route (`lazy`).
 - Preload with `queryClient.ensureQueryData(xxxOptions(...))` in a `loader`; the page
   still reads through its Query hook.
@@ -23,7 +23,7 @@
 ## Common issue: routing under the Power Apps host
 
 The host serves the app under a sub-path, so absolute paths work locally and break in
-production. Keep the template's basename-normalisation block in `router.tsx`
+production. Keep the template's basename-normalisation block in `app/router.tsx`
 untouched, and never build URLs from `window.location.origin` or `/…` strings outside
 the router.
 
@@ -57,18 +57,18 @@ A generic `route` is never navigated blindly: an unknown value is ignored and th
 stays on its default route.
 
 ```ts
-// src/hooks/use-deep-link.ts
+// src/app/use-deep-link.ts
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { getContext } from "@microsoft/power-apps/app";
-import { sampleDetailPath } from "@/lib/routes";
+import { sampleDetailPath } from "@/shared/lib/routes";
 
 // Internal screens that may be opened through ?route=. Business screens get a named parameter.
 const ROUTE_PARAM_ALLOWED: ReadonlySet<string> = new Set(["/admin/diagnostics"]);
 
 let consumed = false;
 
-// Mounted once in pages/_layout.tsx.
+// Mounted once in app/pages/_layout.tsx.
 // Link formats: …/app/{appId}?tenantId={tenantId}&sampleId={guid}
 //               …/app/{appId}?tenantId={tenantId}&route=/admin/diagnostics
 export function useDeepLink(): void {
@@ -121,7 +121,7 @@ pastes it in a ticket:
 
 | Anti-pattern | Correct approach |
 |---|---|
-| **Removing the basename block, `window.location` or `/…` URLs.** | Keep the template block; `<Link>` / `useNavigate` with `lib/routes.ts`. |
+| **Removing the basename block, `window.location` or `/…` URLs.** | Keep the template block; `<Link>` / `useNavigate` with `shared/lib/routes.ts`. |
 | **A shared link ending in `#/route`, or built from the iframe URL or `window.location`.** | Play URL with query parameters (`…/app/{appId}?tenantId={tenantId}&sampleId={guid}`), mapped to a route by `useDeepLink`. |
 | **`?route=` navigated blindly**, or used for business screens. | Named business parameters; a generic `route` only for internal screens, against an allow-list. |
 | **A screen reachable only through a deep link.** | A link to it in the layout, even for spike or test screens. |

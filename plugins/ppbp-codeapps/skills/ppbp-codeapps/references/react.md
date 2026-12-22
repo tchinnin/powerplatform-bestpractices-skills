@@ -72,7 +72,7 @@ Authoritative sources: react.dev ("You Might Not Need an Effect", "Rules of Hook
 
 - **Vitest + React Testing Library**; test visible behaviour (`getByRole`, labels),
   not implementation. No large snapshots.
-- The Power Apps SDK does not run outside the host: **mock `src/services/`**, never
+- The Power Apps SDK does not run outside the host: **mock the service files**, never
   call Dataverse. Query hooks get a fresh `QueryClient` per test (`retry: false`).
 - Priorities: pure rules and mappers, then data and action hooks, then components
   with logic.
@@ -92,4 +92,4 @@ Authoritative sources: react.dev ("You Might Not Need an Effect", "Rules of Hook
 | **`list.find(...)` inside every cell / render.** | A `Map` built once and passed down. |
 | **`scope!`, `toDelete!` sprinkled to satisfy the compiler.** | Guards, unions, `skipToken`. |
 | **`memo` / `useCallback` everywhere "for performance".** | Measure, then memoise what the profiler shows. |
-| **Tests that call Dataverse or snapshot whole pages.** | Mock `src/services/`; assert behaviour. |
+| **Tests that call Dataverse or snapshot whole pages.** | Mock the service files; assert behaviour. |

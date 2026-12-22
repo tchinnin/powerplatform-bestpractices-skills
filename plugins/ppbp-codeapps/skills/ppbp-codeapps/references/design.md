@@ -133,7 +133,7 @@ component — however it is built — reads from these variables, so a guideline
 propagates everywhere.
 
 ```css
-/* src/theme/tokens.css */
+/* src/shared/theme/tokens.css */
 :root {
   /* colours */
   --color-brand: #0F6CBD;
@@ -163,7 +163,7 @@ Optionally mirror them in a typed module so component code gets autocompletion a
 type-safety instead of stringly-typed variable names:
 
 ```ts
-// src/theme/tokens.ts
+// src/shared/theme/tokens.ts
 export const tokens = {
   colorBrand: "var(--color-brand)",
   colorSurface: "var(--color-surface)",
@@ -179,7 +179,7 @@ Import the CSS once at the entry point so the variables exist app-wide:
 
 ```ts
 // src/main.tsx
-import "./theme/tokens.css";
+import "./shared/theme/tokens.css";
 ```
 
 ## Consume tokens — never literals
@@ -189,7 +189,7 @@ everywhere automatically. This works the same whether you use CSS modules, inlin
 styles, styled-components, or Tailwind (map the variables in `tailwind.config`).
 
 ```tsx
-import { tokens } from "../theme/tokens";
+import { tokens } from "@/shared/theme/tokens";
 
 export function SummaryCard() {
   return (
@@ -273,12 +273,12 @@ assets and declare them in global CSS, then point the token at it:
 ```css
 @font-face {
   font-family: "Inter";
-  src: url("./assets/Inter.woff2") format("woff2");
+  src: url("../assets/Inter.woff2") format("woff2");
 }
 :root { --font-family-base: "Inter", "Segoe UI", system-ui, sans-serif; }
 ```
 
-Import the file from the app's `src/assets` (not hot-linked from a shared folder) so the
+Import the file from the app's `src/shared/assets` (not hot-linked from a shared folder) so the
 build bundles it correctly.
 
 ## Anti-patterns

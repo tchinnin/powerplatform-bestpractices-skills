@@ -23,10 +23,10 @@ Keep both: **native** generated services for typed CRUD and simple lists, the
 ## Connector wrapper — one module, no React
 
 ```ts
-// src/services/dataverse-connector.ts
+// src/shared/dataverse/dataverse-connector.ts
 import { getContext } from "@microsoft/power-apps/app";
 import { MicrosoftDataverseService } from "@/generated/services/MicrosoftDataverseService";
-import { toAppError } from "@/lib/errors";
+import { toAppError } from "@/shared/lib/errors";
 import { run } from "./dataverse-result";
 
 export type DataverseRow = Record<string, unknown>;
@@ -108,7 +108,7 @@ The connector is untyped. Map every row to a typed UI model in a pure mapper
 ## Builders — escape everything, build criteria once
 
 ```ts
-// src/lib/fetchxml.ts
+// src/shared/lib/fetchxml.ts
 export function xmlEscape(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -145,8 +145,8 @@ export function attributes(names: readonly string[]): string {
 ```
 
 ```ts
-// src/services/orders.fetchxml.ts — one criteria builder shared by the page and the count
-import { attributes, condition, inCondition, likeCondition, xmlEscape } from "@/lib/fetchxml";
+// src/features/orders/orders.fetchxml.ts — one criteria builder shared by the page and the count
+import { attributes, condition, inCondition, likeCondition, xmlEscape } from "@/shared/lib/fetchxml";
 
 export type OrderFilters = { search: string; statuses: number[]; countryIds: string[] };
 
@@ -203,8 +203,8 @@ stops at 50,000 rows. Never combine `top` with paging.
 ## Service + queries — paging with the cookie, count once per filter set
 
 ```ts
-// src/services/orders.service.ts
-import { fetchXmlPage } from "./dataverse-connector";
+// src/features/orders/orders.service.ts
+import { fetchXmlPage } from "@/shared/dataverse/dataverse-connector";
 import { orderCountFetchXml, orderPageFetchXml, type OrderFilters } from "./orders.fetchxml";
 import { toOrderRow, type OrderRow } from "./orders.mappers";
 
@@ -228,8 +228,8 @@ export const ordersService = {
 ```
 
 ```ts
-// src/services/orders.mappers.ts
-import type { DataverseRow } from "./dataverse-connector";
+// src/features/orders/orders.mappers.ts
+import type { DataverseRow } from "@/shared/dataverse/dataverse-connector";
 
 export type OrderRow = { id: string; number: string; status: number; statusLabel: string; amount: number };
 
@@ -247,10 +247,10 @@ export function toOrderRow(row: DataverseRow): OrderRow {
 ```
 
 ```ts
-// src/components/orders/orders.queries.ts
+// src/features/orders/orders.queries.ts
 import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ordersService, type OrderPageParam } from "@/services/orders.service";
-import type { OrderFilters } from "@/services/orders.fetchxml";
+import { ordersService, type OrderPageParam } from "./orders.service";
+import type { OrderFilters } from "./orders.fetchxml";
 
 export const orderKeys = {
   all: ["orders"] as const,

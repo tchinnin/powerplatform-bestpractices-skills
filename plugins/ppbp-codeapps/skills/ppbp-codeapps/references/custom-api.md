@@ -37,7 +37,7 @@ How to generate the native typed service is shown in Microsoft's sample
 Actions"); the connector variant in `samples/DataverseConnector`. Follow the official
 `code-apps-preview` procedure for adding any data source.
 
-Either way, the call goes through `services/` + `run` (from `services/dataverse-result.ts`)
+Either way, the call goes through a service + `run` (from `shared/dataverse/dataverse-result.ts`)
 and is consumed through `useMutation` (actions) or `useQuery` (functions).
 
 ## Native typed service — wrapper and mutation
@@ -48,9 +48,9 @@ name and parameter order are owned by the generator: `grep` them before writing
 the wrapper.
 
 ```ts
-// src/services/fabrics.service.ts (excerpt)
+// src/features/fabrics/fabrics.service.ts (excerpt)
 import { Cr123_ApplyFabricToColorsService } from "@/generated/services/Cr123_ApplyFabricToColorsService";
-import { run } from "./dataverse-result";
+import { run } from "@/shared/dataverse/dataverse-result";
 
 export const fabricsService = {
   // One server transaction: all colours are updated, or none.
@@ -61,9 +61,9 @@ export const fabricsService = {
 ```
 
 ```ts
-// src/components/fabrics/fabrics.queries.ts (excerpt)
+// src/features/fabrics/fabrics.queries.ts (excerpt)
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { fabricsService } from "@/services/fabrics.service";
+import { fabricsService } from "./fabrics.service";
 
 export const fabricKeys = {
   all: ["fabrics"] as const,
@@ -91,10 +91,10 @@ through the global `MutationCache` channel ([`errors.md`](errors.md)).
 ## Connector channel — bound and unbound actions
 
 ```ts
-// src/services/dataverse-actions.ts
+// src/shared/dataverse/dataverse-actions.ts
 import { getContext } from "@microsoft/power-apps/app";
 import { MicrosoftDataverseService } from "@/generated/services/MicrosoftDataverseService";
-import { toAppError } from "@/lib/errors";
+import { toAppError } from "@/shared/lib/errors";
 import { run } from "./dataverse-result";
 
 export type ActionResponse = Record<string, unknown>;
@@ -139,12 +139,12 @@ export async function performUnboundAction(
 }
 ```
 
-If the app also uses `services/dataverse-connector.ts` (FetchXML), share its
+If the app also uses `shared/dataverse/dataverse-connector.ts` (FetchXML), share its
 `organization()` helper instead of declaring a second one.
 
 ```ts
-// src/services/orders.service.ts (excerpt) — a typed façade over the untyped call
-import { performBoundAction } from "./dataverse-actions";
+// src/features/orders/orders.service.ts (excerpt) — a typed façade over the untyped call
+import { performBoundAction } from "@/shared/dataverse/dataverse-actions";
 
 export type CloseOrderResult = { closedLines: number };
 
@@ -166,7 +166,7 @@ result is acceptable and the user can retry the failures), the browser may send 
 with a small concurrency limit. This is never a substitute for a transaction.
 
 ```ts
-// src/lib/concurrency.ts
+// src/shared/lib/concurrency.ts
 // Runs fn on each item with at most `limit` calls in flight. After a failure no new
 // call starts; running calls finish, then the first error is rethrown.
 export async function forEachConcurrent<T>(
@@ -199,6 +199,6 @@ export async function forEachConcurrent<T>(
 | `await Promise.all(ids.map((id) => service.update(id, patch)))` for one user action | Custom API with `UpdateMultiple` in one transaction |
 | Same, with a concurrency limit, for data that must stay consistent | Custom API — a limit doesn't make it atomic |
 | Business rule checked in the page before calling `update` | Rule enforced in the Custom API / plug-in; the UI only pre-validates for UX |
-| `fetch('/api/data/v9.2/cr123_CloseOrder', …)` | Generated `dataverse-api` service or connector action, via `services/` + `run` |
+| `fetch('/api/data/v9.2/cr123_CloseOrder', …)` | Generated `dataverse-api` service or connector action, via a service + `run` |
 | Calling a Dataverse **function** through `PerformUnboundAction` | Native typed service (the connector has no GET path) |
-| Untyped action response passed to components | Typed façade in `services/` |
+| Untyped action response passed to components | Typed façade in the service |
