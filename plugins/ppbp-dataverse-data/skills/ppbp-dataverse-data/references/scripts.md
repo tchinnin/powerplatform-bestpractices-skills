@@ -1,5 +1,12 @@
 # Data scripts: types, idempotence, traceability, lifecycle
 
+## First: does the project manage its data as code?
+
+If a data-as-code tool describes the records in versioned files and applies them, **write no
+data script**: change those files and use that tool. A script would change the data behind
+the tool's back, and the tool would then propose to undo it. The rest of this file applies
+only when no such tool is used.
+
 ## Before running a script
 
 - Establish or check the connection (official `dataverse:dv-connect`).

@@ -4,6 +4,9 @@ The official `dataverse:dv-data` skill owns the mechanics: SDK methods, bulk and
 operations, chunk size, retries, throttling and lookup binding. This file adds the
 discipline around them.
 
+If the project manages its data with a data-as-code tool, use that tool instead of an import
+script ([`scripts.md`](scripts.md)).
+
 ## Load order
 
 Load records in strict dependency order: creating a child before its parent exists fails
